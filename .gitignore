@@ -1,0 +1,7 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.log
+web/node_modules/
+web/.dados-pc/

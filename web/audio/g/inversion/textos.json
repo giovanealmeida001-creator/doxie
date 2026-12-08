@@ -1,0 +1,23 @@
+{
+ "s0": "Nunca vi nada igual. Em inglês formal: {Never have I seen anything like it.} Hoje é a inversão, o truque das frases de impacto.",
+ "s1": "Normalmente é {I have never seen.} Quando uma palavra negativa vai pro começo, o ajudante pula pra frente do sujeito, como numa pergunta.",
+ "e1": "{I have never seen it. Never have I seen it.}",
+ "s2": "As palavras que ativam a inversão: {never, rarely, seldom, not only, hardly, no sooner, under no circumstances.}",
+ "s3": "Se a frase não tem ajudante, ele aparece, igual na pergunta: {Rarely does she complain.} Raramente ela reclama.",
+ "e3": "{Rarely does she complain.}",
+ "s4": "Teste! Nunca eu tinha ouvido uma música tão linda.",
+ "e4": "{Never had I heard such a beautiful song.}",
+ "w4": "Never no começo, o ajudante pula: {never had I heard.}",
+ "s5": "Muito usada: {Not only… but also.} {Not only is she smart, but she is also kind.} Ela não só é inteligente, como também é gentil.",
+ "e5": "{Not only is she smart, but she is also kind.}",
+ "s6": "Pra dizer mal tinha… quando: {Hardly had I arrived when it started to rain.} Mal eu cheguei, começou a chover.",
+ "e6": "{Hardly had I arrived when it started to rain.}",
+ "s7": "Ele não só perdeu o voo, como perdeu a mala.",
+ "e7": "{Not only did he miss the flight, but he also lost his bag.}",
+ "w7": "Not only no começo, o ajudante pula: {not only did he miss the flight.}",
+ "s8": "E em avisos formais: {Under no circumstances should you open this door.} Em hipótese nenhuma abra esta porta.",
+ "e8": "{Under no circumstances should you open this door.}",
+ "s9": "Onde você vai encontrar isso? Discursos, notícias, livros e textos formais. Na conversa do dia a dia, é raro e soa dramático.",
+ "s10": "Agora você ensina! Um: palavra negativa ou restritiva no começo faz o ajudante pular, como numa pergunta. Dois: sem ajudante, aparece o {do or did}: {rarely does she.} Três: é pra ênfase e textos formais.",
+ "s11": "Pronto! Raramente alguém aprende isso tão rápido. Ou melhor: {Rarely does anyone learn this so fast!}"
+}

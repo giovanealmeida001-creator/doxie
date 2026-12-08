@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Legenda</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
+<style>
+  /* Janela transparente da versão de PC: só as letras, com contorno para ler em qualquer imagem */
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  body { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 10px; box-sizing: border-box; }
+  #line { max-width: 86vw; text-align: center; font: 600 2.1rem/1.35 Literata, Georgia, serif; color: #fff;
+    text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 6px #000c, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+  .w { cursor: pointer; border-radius: 6px; padding: 0 2px; transition: background .12s; }
+  .w:hover, .w.sel { background: #F4B40099; }
+  .w.learning { color: #FFD45C; } .w.known { color: #ffffffd0; }
+  #pop { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px 10px 8px 16px; border-radius: 999px;
+    background: #111A2Ef2; color: #E6EAF2; font: 600 1.05rem Figtree, system-ui, sans-serif; box-shadow: 0 6px 24px #0008; }
+  #pop[hidden] { display: none; }
+  #pop b { font-size: 1.15rem; color: #fff; } #pTr { font-weight: 500; color: #F4B400; }
+  #pop button { border: 0; border-radius: 999px; padding: 6px 12px; font: 600 .9rem Figtree, system-ui, sans-serif; cursor: pointer; background: #ffffff1f; color: #fff; }
+  #pop .know { background: #0F8B7E; } #pop .learn { background: #F4B400; color: #16213E; }
+  #pop .x { background: none; font-size: 1.2rem; padding: 4px 10px; color: #ffffffb0; }
+  #pop .x:hover { color: #fff; background: #ffffff1f; }
+  /* alça de arrastar e botão da tradução da frase: quase invisíveis até passar o mouse */
+  #row { display: flex; align-items: center; gap: 10px; max-width: 92vw; }
+  #tools { display: flex; flex-direction: column; gap: 4px; opacity: .3; transition: opacity .15s; }
+  #tools:hover, #tools.on { opacity: .9; } #tools[hidden] { display: none; }
+  #tools > * { width: 30px; height: 26px; border: 0; border-radius: 8px; background: #0008; color: #fff; display: grid; place-items: center;
+    font: 700 .72rem Figtree, system-ui, sans-serif; }
+  #grip { cursor: grab; font-size: 1rem; } #grip:active { cursor: grabbing; }
+  #ptBtn { cursor: pointer; } #tools.on #ptBtn { background: #F4B400; color: #16213E; }
+  #trl { max-width: 80vw; text-align: center; margin-top: 2px; font: 500 1.35rem/1.3 Figtree, system-ui, sans-serif; color: #FFE39A;
+    text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 6px #000c, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+  #trl[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="pop" hidden></div>
+<div id="row"><div id="line"></div>
+  <div id="tools" hidden><span id="grip" title="Arrastar a legenda">⠿</span><button id="ptBtn" data-a="frase" title="Mostrar a tradução da frase">PT</button></div></div>
+<div id="trl" hidden></div>
+<script>
+// Recebe as frases da janela principal (mesma origem → BroadcastChannel) e devolve as ações do clique.
+const ch = new BroadcastChannel('legendas'), line = document.getElementById('line'), pop = document.getElementById('pop');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const bare = w => w.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '');
+const words = () => { try { return JSON.parse(localStorage.getItem('leituraviva')).words || {}; } catch { return {}; } };
+let sel = null, cur = { text: '', src: '' };
+const tools = document.getElementById('tools'), trl = document.getElementById('trl');
+let trOn = localStorage.getItem('lgFrasePT') === '1'; // tradução da frase ligada fica ligada para as próximas frases
+tools.classList.toggle('on', trOn);
+function fraseTr() {
+  trl.hidden = !trOn || !cur.text; trl.textContent = '';
+  if (trOn && cur.text) ch.postMessage({ type: 'tr', term: cur.text });
+}
+
+function paint() {
+  const known = words();
+  line.innerHTML = cur.text.split(' ').map(w => {
+    const k = bare(w).toLowerCase(), s = known[k];
+    return `<span class="w${s ? ' ' + s : ''}${sel && k === sel.term.toLowerCase() ? ' sel' : ''}">${esc(w)}</span>`;
+  }).join(' ');
+}
+ch.onmessage = ({ data: m }) => {
+  if (m.type === 'line') { const novo = m.text !== cur.text; cur = m; paint(); tools.hidden = !cur.text; line.style.opacity = m.part ? .75 : 1; if (m.part) trl.hidden = true; else if (novo || trl.hidden) fraseTr(); }
+  if (m.type === 'clear') { cur = { text: '', src: '' }; sel = null; pop.hidden = true; line.innerHTML = ''; tools.hidden = true; trl.hidden = true; }
+  if (m.type === 'trres' && trOn && m.term === cur.text) trl.textContent = m.tr;
+  if (m.type === 'trres' && sel && m.term === sel.term) { sel.meaning = m.tr; document.getElementById('pTr').textContent = m.tr; }
+};
+
+// A janela ignora o mouse (o clique vai para o vídeo), menos em cima das palavras e da tradução
+let over = false;
+// mouse saiu da faixa (ou a legenda sumiu): volta a deixar o clique passar, senão a faixa bloqueia o que está embaixo
+const release = () => { if (over) { over = false; window.desktop?.clickable(false); } };
+document.addEventListener('mouseleave', release);
+window.addEventListener('blur', release);
+setInterval(() => { if (over && !document.querySelector('.w:hover, #pop:hover, #tools:hover')) release(); }, 400);
+document.addEventListener('mousemove', e => {
+  const on = !!e.target.closest('.w, #pop, #tools');
+  if (on !== over) { over = on; window.desktop?.clickable(on); }
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) {
+    if (b.dataset.a === 'frase') { trOn = !trOn; localStorage.setItem('lgFrasePT', trOn ? '1' : '0'); tools.classList.toggle('on', trOn); fraseTr(); return; }
+    if (b.dataset.a === 'x') { sel = null; pop.hidden = true; paint(); return; } // só o ✕ fecha a tradução
+    if (b.dataset.a === 'say') return ch.postMessage({ type: 'say', term: sel.term });
+    ch.postMessage({ type: b.dataset.a, ...sel }); // know / learn: a janela principal salva no vocabulário
+    setTimeout(paint, 150);
+    return;
+  }
+  const w = e.target.closest('.w'); if (!w) return;
+  const term = bare(w.textContent); if (!term) return;
+  sel = { term, ctx: cur.text, src: cur.src, kind: 'word' };
+  pop.hidden = false;
+  pop.innerHTML = `<b>${esc(term)}</b><span id="pTr">…</span><button data-a="say" aria-label="Ouvir">🔊</button>
+    <button data-a="know" class="know">Sei</button><button data-a="learn" class="learn">Aprender</button><button data-a="x" class="x" aria-label="Fechar">✕</button>`;
+  paint();
+  ch.postMessage({ type: 'say', term });
+  ch.postMessage({ type: 'tr', term });
+});
+// arrastar: o processo principal move a janela seguindo o cursor até soltar o botão
+const grip = document.getElementById('grip');
+grip.addEventListener('pointerdown', e => { grip.setPointerCapture(e.pointerId); window.desktop?.drag(true); });
+for (const ev of ['pointerup', 'pointercancel']) grip.addEventListener(ev, () => window.desktop?.drag(false));
+</script>
+</body>
+</html>

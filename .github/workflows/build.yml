@@ -1,0 +1,73 @@
+name: Build Doxie (celular + PC)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Ponte de voz do Android no index.html
+        run: sed -i 's|<head>|<head><script src="android.js"></script>|' web/index.html
+      - name: Build APK
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - run: mv app/build/outputs/apk/release/app-release.apk Doxie-celular.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: Doxie-celular.apk, retention-days: 1 }
+
+  pc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Monta e empacota a versão de Windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          cp -r web pc
+          cd pc
+          echo '{"name":"doxie","productName":"Doxie","version":"0.1.0","main":"desktop/main.cjs","dependencies":{"msedge-tts":"^2.1.1"}}' > package.json
+          npm install --omit=dev --no-audit --no-fund
+          # Legendas e vídeos nos PCs dos amigos: whisper (transcrição), modelo, ffmpeg e yt-dlp vão junto, em ferramentas/
+          mkdir -p ferramentas/whisper /tmp/w /tmp/f
+          gh release download -R ggml-org/whisper.cpp -p "whisper-bin-x64.zip" -D /tmp/w
+          unzip -q /tmp/w/whisper-bin-x64.zip -d /tmp/w
+          cp "$(dirname "$(find /tmp/w -name whisper-server.exe | head -1)")"/* ferramentas/whisper/
+          curl -fsSL -o ferramentas/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
+          curl -fsSL -o /tmp/f/ff.zip https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip
+          unzip -q -j /tmp/f/ff.zip "*/bin/ffmpeg.exe" "*/bin/ffprobe.exe" -d ferramentas
+          curl -fsSL -o ferramentas/yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
+          ls -la ferramentas ferramentas/whisper
+          cd ..
+          npx --yes @electron/packager@18 pc Doxie --platform=win32 --arch=x64 --electron-version=45.6.1 --out=dist --overwrite --asar=false
+          cd dist && zip -qr -n .mp3:.webp:.png ../Doxie-PC-Windows.zip Doxie-win32-x64
+      - uses: actions/upload-artifact@v4
+        with: { name: pc, path: Doxie-PC-Windows.zip, retention-days: 1 }
+
+  release:
+    needs: [android, pc]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Doxie para testar (celular e PC)
+          body: |
+            **Celular (Android):** baixe `Doxie-celular.apk` no celular e abra para instalar (permita "instalar apps desconhecidos").
+            **PC (Windows):** baixe `Doxie-PC-Windows.zip`, extraia e abra `Doxie.exe`.
+          files: |
+            Doxie-celular.apk
+            Doxie-PC-Windows.zip
