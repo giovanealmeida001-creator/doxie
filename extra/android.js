@@ -41,5 +41,6 @@ window.__doxiePausa = () => {
     if (typeof GA !== 'undefined' && GA.tocando) gaPara();
     if (typeof reading !== 'undefined' && reading) pauseReading(); // guarda a frase: "Continuar" retoma dali
     if (typeof player !== 'undefined' && !player.paused) player.pause();
+    window.micSolta?.(); // gravação do Falar não continua escondida
   } catch (e) { console.warn('pausa: ' + e.message); }
 };

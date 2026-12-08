@@ -30,7 +30,8 @@ async function gemini(contents, system, schema) {
   if (!gModels) {
     const r = await fetch(`${GAPI}/models?pageSize=200`, { headers: h, signal: AbortSignal.timeout(15000) });
     if (r.status === 400 || r.status === 403) throw new Error('chave inválida');
-    gModels = ordenaModelos((await r.json()).models || []).slice(0, 8);
+    const fora = JSON.parse(localStorage.getItem(GK + '-fora') || '[]'); // modelos que o Google já desligou para esta chave
+    gModels = ordenaModelos((await r.json()).models || []).filter(m => !fora.includes(m)).slice(0, 8);
     console.warn('Gemini modelos:', gModels.join(', '));
   }
   const bom = localStorage.getItem(GK + '-modelo'); // o que respondeu da última vez vai na frente, a cada pedido
@@ -56,6 +57,11 @@ async function gemini(contents, system, schema) {
     catch (e) { falhas.push({ m, s: 'sem resposta', msg: e.name === 'TimeoutError' ? 'demorou mais de 25 s' : e.message }); console.warn('Gemini', m, 'sem resposta', e.name, e.message); continue; }
     if (r.status === 429 || r.status === 404 || r.status >= 500) {
       const e = await r.json().catch(() => ({}));
+      if (r.status === 404) { // "no longer available... use models/X": esquece este e tenta o que o Google indicou
+        localStorage.setItem(GK + '-fora', JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(GK + '-fora') || '[]'), m])]));
+        const novo = /models\/([\w.-]+)/.exec((e.error?.message || '').split('use ')[1] || '')?.[1];
+        if (novo && !gModels.includes(novo)) gModels.push(novo);
+      }
       falhas.push({ m, s: r.status, msg: e.error?.message || '' }); console.warn('Gemini', m, r.status, e.error?.message); continue;
     }
     const j = await r.json();
@@ -120,7 +126,7 @@ function renderFalar() {
   if (gKey() && falarModo === 'shadow' && !SH.s) shNova();
   if (gKey() && falarModo === 'conversa' && !CV.hist.length) cvTema(CV.tema);
 }
-$('fTabs').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (m) { falarModo = m; renderFalar(); } };
+$('fTabs').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (m) { micSolta(); falarModo = m; renderFalar(); } };
 $('fKeySave').onclick = async () => {
   const k = $('fKeyIn').value.trim(), msg = $('fKeyMsg');
   // o Google tem chaves antigas (AIza…) e novas (AQ.…): em vez de adivinhar o formato, testa a chave de verdade
@@ -225,8 +231,17 @@ $('fVV').onclick = () => {
   $('fVV').classList.add('rec'); $('fVV').textContent = '■ Parar viva voz';
   vvOuvir();
 };
-// sair da aba desliga o microfone
-document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => VV.on && vvParar()));
+// Trocar de modo, de aba ou sair do app: descarta a gravação em andamento e cala o Doxie
+// (antes, a gravação da conversa continuava e o "Gravar" das frases parava ela, misturando tudo)
+function micSolta() {
+  if (VV.on) vvParar();
+  if (MIC.rec?.state === 'recording') { MIC.rec.onstop = () => MIC.stream.getTracks().forEach(t => t.stop()); MIC.rec.stop(); }
+  falaAI.n = (falaAI.n || 0) + 1; speechSynthesis.cancel();
+  $('fMic').classList.remove('rec'); $('fMic').textContent = '🎤';
+  $('shRec').classList.remove('rec'); $('shRec').textContent = '● Gravar';
+}
+window.micSolta = micSolta;
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', micSolta));
 function cvRender() {
   $('fLog').innerHTML = CV.hist.map((m, i) => m.role === 'model'
     ? `<div class="fmsg ai" data-m="${i}"><img src="${DX('lendo')}" alt=""><div><p>${frasesHtml(m.text)}</p><small hidden>${esc(m.pt)}</small>

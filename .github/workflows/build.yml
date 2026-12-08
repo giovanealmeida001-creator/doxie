@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# uma montagem de cada vez: uma mais antiga nunca publica por cima de uma mais nova
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
 jobs:
   android:
     runs-on: ubuntu-latest
