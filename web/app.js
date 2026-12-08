@@ -330,10 +330,16 @@ $('sAgain').onclick = () => skipSentence(0); // repete a frase atual (ou começa
 const pop = $('pop');
 let sel = null; // {term, ctx, kind}
 function hidePop() { pop.style.display = 'none'; }
-function placePop(rect) {
+let popRect = null;
+// Abaixo da palavra; se não cabe (palavra perto do fim da tela, ou atrás da faixa do Guia), abre acima dela
+function placePop(rect = popRect) {
+  if (!rect) return;
+  popRect = rect;
   pop.style.display = 'block';
   pop.style.left = Math.max(8, Math.min(innerWidth - 298, rect.left + scrollX - 100)) + 'px';
-  pop.style.top = (rect.bottom + scrollY + 8) + 'px';
+  const h = pop.offsetHeight, faixa = document.body.classList.contains('com-guia') ? $('gBanner').offsetHeight + 24 : 0;
+  const cabeAbaixo = rect.bottom + 8 + h <= innerHeight - faixa - 8;
+  pop.style.top = (cabeAbaixo || rect.top - h - 8 < 8 ? rect.bottom + 8 : rect.top - h - 8) + scrollY + 'px';
 }
 // src: de onde veio (legenda); sem src, a palavra é do texto aberto na Biblioteca
 async function openPop(term, ctx, rect, kind, src) {
@@ -349,7 +355,7 @@ async function openPop(term, ctx, rect, kind, src) {
   if (kind === 'word') ponto('busca');
   const vocab = (!src && cur?.t.vocab) || {};
   const tr = (kind === 'word' && vocab[term.toLowerCase()]) || (kind === 'expr' && !src && cur?.t.expr?.[term]) || await translate(term);
-  if (sel?.term === term) { sel.meaning = tr; $('pTr').textContent = tr; }
+  if (sel?.term === term) { sel.meaning = tr; $('pTr').textContent = tr; placePop(); } // a tradução muda a altura da caixa
 }
 const sayOrRead = (term, kind) => kind === 'word' ? sayWord(term) : (pauseReading(), play('', term));
 
