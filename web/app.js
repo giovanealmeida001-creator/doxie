@@ -103,11 +103,12 @@ function show(v) {
   if (v === 'vLook') renderLook();
   if (v === 'vGram') renderGram();
   if (v === 'vSubs') renderSubs();
-  if (v === 'vFalar') renderFalar();
+  if (v === 'vFalar' || v === 'vIA') renderFalar();
   if (v === 'vStart') renderPassos(); else if (typeof stopPassos === 'function') stopPassos();
   scrollTo(0, 0);
 }
 document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { show(b.dataset.v); menu(false); });
+document.addEventListener('click', e => { const v = e.target.closest('[data-ir]')?.dataset.ir; if (v && !e.target.closest('#vGuia')) show(v); }); // no Guia já tem o seu
 // Menu lateral
 const menu = abre => { document.body.classList.toggle('menu-aberto', abre); $('menuBtn').setAttribute('aria-expanded', abre); $('menuBtn').setAttribute('aria-label', abre ? 'Fechar o menu' : 'Abrir o menu'); if (abre) (document.querySelector('nav.tabs button.on') || document.querySelector('nav.tabs button'))?.focus(); };
 $('menuBtn').onclick = () => menu(!document.body.classList.contains('menu-aberto'));

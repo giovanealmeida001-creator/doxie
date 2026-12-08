@@ -30,14 +30,32 @@ public class MainActivity extends Activity {
     TextToSpeech tts;
     boolean ttsOk;
     PermissionRequest pedidoMic;
+    android.widget.FrameLayout fundo;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        else getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         web = new WebView(this);
-        web.setBackgroundColor(Color.BLACK);
-        setContentView(web);
+        web.setBackgroundColor(Color.TRANSPARENT);
+        // a página fica entre a barra de status e os botões do Android (no Android 15 o app desenha por baixo delas)
+        fundo = new android.widget.FrameLayout(this);
+        fundo.setBackgroundColor(Color.rgb(20, 32, 61));
+        fundo.addView(web);
+        setContentView(fundo);
+        fundo.setOnApplyWindowInsetsListener((v, ins) -> {
+            int t, b, l, r;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets s = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                android.graphics.Insets k = ins.getInsets(android.view.WindowInsets.Type.ime());
+                t = s.top; l = s.left; r = s.right; b = Math.max(s.bottom, k.bottom);
+            } else { t = ins.getSystemWindowInsetTop(); l = ins.getSystemWindowInsetLeft(); r = ins.getSystemWindowInsetRight(); b = ins.getSystemWindowInsetBottom(); }
+            v.setPadding(l, t, r, b);
+            return ins;
+        });
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -133,6 +151,18 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface
         public void para() { tts.stop(); }
+        // cor de fundo do tema (Aparência) para pintar atrás das barras do Android; ícones claros ou escuros conforme o fundo
+        @JavascriptInterface
+        public void cor(int r, int g, int b) {
+            runOnUiThread(() -> {
+                fundo.setBackgroundColor(Color.rgb(r, g, b));
+                boolean claro = (r * 299 + g * 587 + b * 114) / 1000 > 140;
+                int f = getWindow().getDecorView().getSystemUiVisibility();
+                f = claro ? f | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                          : f & ~(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                getWindow().getDecorView().setSystemUiVisibility(f);
+            });
+        }
         // lembrete diário: mesma configuração que o PC recebe; pede permissão de notificação ao ligar
         @JavascriptInterface
         public String lembrete(String json) {

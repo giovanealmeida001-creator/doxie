@@ -18,3 +18,16 @@
     addEventListener() {}, removeEventListener() {}, onvoiceschanged: null
   };
 })();
+
+// Cor do tema para o fundo atrás das barras do Android (muda junto quando a pessoa troca a Aparência)
+(() => {
+  if (!window.DoxieVoz?.cor) return;
+  let ultima = '';
+  const manda = () => {
+    const c = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || getComputedStyle(document.body || document.documentElement).backgroundColor;
+    if (c === ultima) return; ultima = c;
+    const cv = document.createElement('canvas').getContext('2d'); cv.fillStyle = c; const h = cv.fillStyle; // normaliza para #rrggbb
+    const m = /^#(..)(..)(..)$/.exec(h); if (m) DoxieVoz.cor(parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16));
+  };
+  addEventListener('DOMContentLoaded', () => { manda(); new MutationObserver(manda).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] }); });
+})();

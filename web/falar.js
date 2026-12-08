@@ -114,7 +114,7 @@ $('fMicSel').onchange = e => e.target.value ? localStorage.setItem(GK + '-mic', 
 let falarModo = 'conversa';
 function renderFalar() {
   $('fTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === falarModo));
-  $('fKey').hidden = !!gKey(); $('fKeyInfo').hidden = !gKey(); listaMics(); if (!falaAI.quente) falaAI.quente = window.desktop?.voz?.('Hi').catch(() => 0); // abre a conexão da voz antes da 1ª resposta
+  $('fKey').hidden = !!gKey(); $('fKeyInfo').hidden = !gKey(); $('fSemChave').hidden = !!gKey(); $('fMicBox').hidden = !gKey(); listaMics(); if (!falaAI.quente) falaAI.quente = window.desktop?.voz?.('Hi').catch(() => 0); // abre a conexão da voz antes da 1ª resposta
   $('fConversa').hidden = !gKey() || falarModo !== 'conversa';
   $('fShadow').hidden = !gKey() || falarModo !== 'shadow';
   if (gKey() && falarModo === 'shadow' && !SH.s) shNova();
