@@ -198,6 +198,8 @@ function renderMetaFalar() {
 }
 $('fTabs').addEventListener('click', () => setTimeout(renderMetaFalar));
 $('fMetaG').addEventListener('click', e => { const k = e.target.closest('[data-pular]')?.dataset.pular; if (k) pular(k); });
+// altura real da faixa do Guia (no celular ela quebra em duas linhas): o botão do Doxie e o fim da página ficam acima dela
+new ResizeObserver(() => document.body.style.setProperty('--gbh', $('gBanner').offsetHeight + 'px')).observe($('gBanner'));
 function renderBanner() {
   renderMetaFalar();
   const b = $('gBanner'), v = document.querySelector('.view.on')?.id;

@@ -151,6 +151,11 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface
         public void para() { tts.stop(); }
+        // tela acesa enquanto o app toca áudio (a página avisa quando começa e quando para)
+        @JavascriptInterface
+        public void acordado(boolean on) {
+            runOnUiThread(() -> { if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
+        }
         // cor de fundo do tema (Aparência) para pintar atrás das barras do Android; ícones claros ou escuros conforme o fundo
         @JavascriptInterface
         public void cor(int r, int g, int b) {
