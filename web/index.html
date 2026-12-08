@@ -85,6 +85,11 @@
   .w:hover,.w:focus{background:color-mix(in srgb,var(--accent) 26%,transparent);outline:none}
   .w.new{text-decoration:underline dotted var(--ex) 2px;text-underline-offset:5px}
   .w.ex{background:color-mix(in srgb,var(--ex) 14%,transparent);border-bottom:2px solid var(--ex)}
+  /* gíria: cor própria e sublinhado ondulado (é fala informal, diferente das expressões comuns) */
+  .w.gir{background:color-mix(in srgb,#C850C0 16%,transparent);text-decoration:underline wavy #C850C0 1.5px;text-underline-offset:4px}
+  .tgir{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#C850C0;color:#fff;font:600 .7rem var(--ui);vertical-align:middle}
+  sup.nota{font:700 .7em var(--ui);color:#C850C0;margin-left:1px}
+  .rodape{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);font:.92rem/1.5 var(--ui)}.rodape>b{display:block;margin-bottom:6px}.rodape div{margin:4px 0}.rodape sup{color:#C850C0;font-weight:700}
   .w.learning{background:color-mix(in srgb,var(--learn) 55%,transparent)}
   .w.known{color:var(--muted)}
   .s.reading{background:color-mix(in srgb,var(--accent) 24%,transparent);border-radius:4px;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)}
@@ -709,8 +714,9 @@
 </div>
 
 <script>
-  // texts/<nível>/p1..p5.js, 10 textos cada; parte ausente é ignorada
-  for (const l of ['a1', 'a2', 'b1', 'b2', 'c1', 'c2']) for (let p = 1; p <= 5; p++)
+  // texts/<nível>/p1..pN.js, 10 textos cada; N = partes de cada nível (aumenta quando entram textos novos)
+  const PARTES = { a1: 5, a2: 5, b1: 6, b2: 6, c1: 6, c2: 6 };
+  for (const [l, n] of Object.entries(PARTES)) for (let p = 1; p <= n; p++)
     document.write(`<script src="texts/${l}/p${p}.js" onerror="this.remove()"><\/script>`);
 </script>
 <script>

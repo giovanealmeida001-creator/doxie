@@ -210,20 +210,22 @@ function openText(id) {
 function renderPage() {
   const { t, pages: pg } = cur;
   cur.p = Math.min(cur.p, pg.length - 1);
-  const vocab = t.vocab || {};
+  const vocab = t.vocab || {}, gir = t.girias || {}, notas = []; // gírias: número no texto e explicação no rodapé da página
   // índice da primeira frase desta página, para casar com audio/<id>/sN.mp3
   let n = pg.slice(0, cur.p).flat().reduce((a, p) => a + sentences(p).length, 0);
   let k = pg.slice(0, cur.p).flat().length; // índice do parágrafo → images/<id>/p<k>.webp
   $('text').innerHTML = pg[cur.p].map(p => `<p data-k="${k++}">` + sentences(p).map(s => {
-    const ex = exprRanges(s, t.expr);
-    let pos = 0;
+    const ex = exprRanges(s, { ...t.expr, ...gir });
+    let pos = 0, sup = '';
     return `<span class="s" data-i="${n++}">` + tokenize(s).map((x, i) => {
       const at = pos; pos += x.length;
       if (!(i % 2)) return esc(x);
       const e = ex.find(r => at >= r.a && at < r.b);
-      return `<span class="w${e ? ' ex' : vocab[x.toLowerCase()] ? ' new' : ''}" tabindex="0" data-w="${x.toLowerCase()}"${e ? ` data-ex="${esc(e.key)}"` : ''}>${x}</span>`;
-    }).join('') + '</span>';
-  }).join('') + '</p>').join('');
+      if (e && gir[e.key] && at + x.length >= e.b) sup += `<sup class="nota">${notas.push(e.key)}</sup>`; // fora da frase: não entra na tradução
+      return `<span class="w${e ? (gir[e.key] ? ' gir' : ' ex') : vocab[x.toLowerCase()] ? ' new' : ''}" tabindex="0" data-w="${x.toLowerCase()}"${e ? ` data-ex="${esc(e.key)}"` : ''}>${x}</span>`;
+    }).join('') + '</span>' + sup;
+  }).join('') + '</p>').join('')
+    + (notas.length ? `<aside class="rodape"><b>Gírias e fala informal (inglês americano)</b>${notas.map((k, i) => `<div><sup>${i + 1}</sup> <i>${esc(k)}</i>: ${esc(gir[k])}</div>`).join('')}</aside>` : '');
   $('pageInfo').textContent = pg.length > 1 ? `Página ${cur.p + 1} de ${pg.length}` : '';
   $('prev').hidden = cur.p === 0;
   $('next').textContent = cur.p < pg.length - 1 ? 'Próxima →' : (st.done[t.id] ? '✓ Lido' : 'Marcar como lido ✓');
@@ -352,6 +354,8 @@ function placePop(rect = popRect) {
 async function openPop(term, ctx, rect, kind, src) {
   sel = { term, ctx, kind, src };
   $('pTerm').textContent = term;
+  const giria = kind === 'expr' && !src && cur?.t.girias?.[term]; // gíria: avisa que é fala informal
+  if (giria) $('pTerm').insertAdjacentHTML('beforeend', ' <small class="tgir">gíria · informal</small>');
   $('pTr').textContent = '…';
   $('pCtx').innerHTML = kind !== 'phrase' ? `<i>${esc(ctx)}</i><br><a href="#" id="ctxTr">Traduzir a frase</a>` : '';
   $('pBtns').innerHTML = kind === 'word'
@@ -361,7 +365,7 @@ async function openPop(term, ctx, rect, kind, src) {
   sayOrRead(term, kind);
   if (kind === 'word') ponto('busca');
   const vocab = (!src && cur?.t.vocab) || {};
-  const tr = (kind === 'word' && vocab[term.toLowerCase()]) || (kind === 'expr' && !src && cur?.t.expr?.[term]) || await translate(term);
+  const tr = (kind === 'word' && vocab[term.toLowerCase()]) || (kind === 'expr' && !src && (cur?.t.expr?.[term] || cur?.t.girias?.[term])) || await translate(term);
   if (sel?.term === term) { sel.meaning = tr; $('pTr').textContent = tr; placePop(); } // a tradução muda a altura da caixa
 }
 const sayOrRead = (term, kind) => kind === 'word' ? sayWord(term) : (pauseReading(), play('', term));

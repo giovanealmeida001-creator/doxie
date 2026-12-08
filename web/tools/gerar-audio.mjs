@@ -2,7 +2,7 @@
 //   audio/<id>/s<N>.mp3  uma faixa por frase (mesma numeração do app.js), com a voz do narrador ou do personagem
 //   audio/w/<palavra>.mp3 pronúncia de cada palavra
 // Uso: node tools/gerar-audio.mjs   (só gera o que falta; apague um mp3 para refazê-lo)
-import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdirSync, existsSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { loadLib, SENT, wordsOf } from './load-texts.mjs';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
@@ -68,7 +68,15 @@ if (process.argv[1]?.endsWith('gerar-audio.mjs')) {
   for (const t of texts) for (const k of Object.keys(t.vocab || {})) words.add(k.toLowerCase());
   for (const t of texts) {
     mkdirSync(`audio/${t.id}`, { recursive: true });
-    if (!onlyWords) for (const [i, { s, v }] of voicesOf(t).entries()) made += await synth(s, `audio/${t.id}/s${i}.mp3`, v, 0.95);
+    if (!onlyWords) {
+      // audio/<id>/frases.json guarda o que cada sN.mp3 narra: frase reescrita (ou voz trocada) é gravada de novo,
+      // senão o áudio velho fica e a narração sai adiantada em relação ao destaque
+      const fr = voicesOf(t), man = `audio/${t.id}/frases.json`;
+      const velho = existsSync(man) ? JSON.parse(readFileSync(man, 'utf8')) : null;
+      if (velho) fr.forEach(({ s, v }, i) => { if (velho[i] !== v + '|' + s) rmSync(`audio/${t.id}/s${i}.mp3`, { force: true }); });
+      for (const [i, { s, v }] of fr.entries()) made += await synth(s, `audio/${t.id}/s${i}.mp3`, v, 0.95);
+      writeFileSync(man, JSON.stringify(fr.map(({ s, v }) => v + '|' + s)));
+    }
     for (const w of wordsOf(t.text)) words.add(w);
     process.stdout.write(`\r${t.id}   `);
   }

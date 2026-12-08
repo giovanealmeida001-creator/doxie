@@ -5,7 +5,7 @@ import vm from 'node:vm';
 export const LEVELS = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'];
 export function loadLib(root = '.', levels = LEVELS) {
   const ctx = {}; ctx.window = ctx;
-  for (const l of levels.map(x => x.toLowerCase())) for (let p = 1; p <= 5; p++) {
+  for (const l of levels.map(x => x.toLowerCase())) for (let p = 1; p <= 20; p++) {
     const f = `${root}/texts/${l}/p${p}.js`;
     if (existsSync(f)) {
       try { vm.runInNewContext(readFileSync(f, 'utf8'), ctx, { filename: f }); }

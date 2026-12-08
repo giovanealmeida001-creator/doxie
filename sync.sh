@@ -9,5 +9,5 @@ for d in desktop grammar passos texts images mascote vendor; do rm -rf "web/$d";
 mkdir -p web/tools && cp $SRC/tools/legendas-servidor.mjs $SRC/tools/gerar-audio.mjs $SRC/tools/load-texts.mjs web/tools/
 # áudios + marcas de tempo (.json) das aulas; sem arquivos de geração em andamento
 rm -rf web/audio
-tar -C "$SRC" -cf - --exclude='*.novo.mp3' --exclude='refeitos.json' audio | tar -C web -xf -
+tar -C "$SRC" -cf - --exclude='*.novo.mp3' --exclude='refeitos.json' --exclude='frases.json' audio | tar -C web -xf -
 du -sh web
