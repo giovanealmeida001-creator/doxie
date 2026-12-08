@@ -22,6 +22,11 @@ console.assert(sentences('One. Two? Three').length === 3, 'sentences');
 
 const allTexts = () => [...LEVELS.flatMap(l => (LIB[l] || []).map(t => ({ ...t, level: l }))), ...st.imported.map(t => ({ ...t, level: 'PDF' }))];
 const findText = id => allTexts().find(t => t.id === id);
+let glossario = null;
+const doGlossario = term => {
+  if (!glossario) { glossario = {}; for (const t of allTexts()) for (const [k, v] of Object.entries(t.vocab || {})) glossario[k.toLowerCase()] ||= v; }
+  return glossario[term.toLowerCase()];
+};
 
 // Divide textos longos em páginas de ~450 palavras sem quebrar parágrafos
 function pages(text) {
@@ -42,11 +47,11 @@ async function translate(q) {
   let tr = '';
   // shortcut: endpoints públicos sem chave; para a Play Store, trocar por uma API paga com chave no servidor
   try {
-    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=' + encodeURIComponent(q));
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout(5000) });
     tr = (await r.json())[0].map(x => x[0]).join('');
   } catch {
     try {
-      const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|pt-BR&q=' + encodeURIComponent(q));
+      const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|pt-BR&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout(5000) });
       tr = (await r.json()).responseData.translatedText;
     } catch { return 'sem conexão para traduzir'; }
   }
@@ -427,12 +432,16 @@ function renderReview() {
       <button data-g="0" style="background:#e5533d;color:#fff">Errei</button><button data-g="1">Difícil</button>
       <button data-g="2" style="background:var(--ok);color:#fff">Bom</button><button data-g="3" style="background:#3d8be5;color:#fff">Fácil</button></div>`;
   $('rSay').onclick = () => sayOrRead(c.term, c.kind);
-  $('rShow').onclick = async () => {
+  if (!c.meaning && c.kind === 'word') c.meaning = doGlossario(c.term);
+  let semNet = '';
+  const busca = Promise.all([
+    c.meaning || translate(c.term).then(t => { if (/^sem conex/.test(t)) semNet = t; else c.meaning = t; }),
+    c.kind === 'phrase' || c.ctxTr || translate(c.ctx).then(t => { if (!/^sem conex/.test(t)) c.ctxTr = t; }),
+  ]).then(save); // sem internet: mostra o aviso, mas não grava no cartão (tenta de novo na próxima revisão)
+  const verso = () => { if ($('rBack')) $('rBack').innerHTML = `<div style="font-size:1.15rem">${esc(c.meaning || semNet || '…')}</div>${c.kind !== 'phrase' ? `<div class="muted" style="margin-top:8px">${esc(c.ctxTr || '…')}</div>` : ''}${c.src ? `<div class="muted" style="margin-top:8px;font-size:.8rem">de: ${esc(c.src)}</div>` : ''}`; };
+  $('rShow').onclick = () => {
     $('rShow').hidden = true; $('rGrades').hidden = false; $('rBack').hidden = false;
-    if (!c.meaning) c.meaning = await translate(c.term);
-    if (c.kind !== 'phrase' && !c.ctxTr) c.ctxTr = await translate(c.ctx);
-    save();
-    $('rBack').innerHTML = `<div style="font-size:1.15rem">${esc(c.meaning)}</div>${c.kind !== 'phrase' ? `<div class="muted" style="margin-top:8px">${esc(c.ctxTr)}</div>` : ''}${c.src ? `<div class="muted" style="margin-top:8px;font-size:.8rem">de: ${esc(c.src)}</div>` : ''}`;
+    verso(); busca.then(() => { if (dueCards()[0] === c) verso(); });
   };
   $('rGrades').onclick = e => {
     const g = e.target.dataset.g; if (g === undefined) return;
