@@ -228,6 +228,8 @@
   .pfb.ok{background:color-mix(in srgb,var(--ok) 22%,var(--paper));color:var(--ink)}
   .pfb.no{background:color-mix(in srgb,#D64545 22%,var(--paper));color:var(--ink)}
   .pfb button{padding:13px 26px;border-radius:14px}
+  /* faixa de acerto/erro aberta: o Doxie que comemora sobe acima dela e o botão de dúvidas some (cobriam o Continuar) */
+  body:has(.pfb:not([hidden])) #dxToast{bottom:calc(130px + env(safe-area-inset-bottom))}body:has(.pfb:not([hidden])) .ajbtn,body:has(.pfb:not([hidden])) .gbanner{display:none}
   @keyframes pup{from{transform:translateY(100%)}}
   .punit{font:800 1.15rem var(--ui);margin:22px 0 4px}.punit small{display:block;font:700 .78rem var(--ui);color:var(--muted);margin-bottom:2px}
   .ptype{display:block;width:100%;box-sizing:border-box;font:600 1.3rem var(--ui);padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-align:center}
