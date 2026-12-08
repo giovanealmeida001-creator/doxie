@@ -23,3 +23,7 @@ A conversa com o Doxie e a correção de pronúncia usam o Gemini (Google): cada
 - `app/` — a casca Android: mostra o app num WebView, voz do Android para palavras sem áudio gravado e lembrete diário por notificação.
 - `.github/workflows/build.yml` — a cada envio, monta o APK e a versão de Windows (com whisper, ffmpeg e yt-dlp para as Legendas) e publica em *Releases → latest*.
 - `doxie-teste.jks` — chave de assinatura **só para testes**. Para a Play Store, criar outra chave e guardá-la fora do repositório.
+
+## Créditos
+
+- Latido do Doxie: "George vuf 1996" (o labrador George), de Broadbeer, domínio público, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:George_vuf_1996.ogg

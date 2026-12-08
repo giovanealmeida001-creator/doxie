@@ -69,6 +69,8 @@ const bestVoice = () => {
 // retry: tenta criar o MP3 que falta antes de cair na voz do sistema
 function play(src, text, onend, retry) {
   speechSynthesis.cancel();
+  // "Woof!" (palavra ou frase do Doxie): latido de verdade no lugar da voz (labrador George, domínio público, Wikimedia Commons)
+  if (/^\s*(woof\W*)+$/i.test(text || '')) { src = 'audio/latido.ogg'; text = ''; retry = null; }
   player.onended = onend || null;
   const speak = async () => {
     // no PC: voz natural na hora (palavra da conversa, legenda, PDF); a do sistema só se ela falhar
