@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onPause() { web.evaluateJavascript("window.__doxiePausa&&__doxiePausa()", null); tts.stop(); super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     @Override protected void onDestroy() { tts.shutdown(); web.destroy(); super.onDestroy(); }
     @SuppressWarnings("deprecation")

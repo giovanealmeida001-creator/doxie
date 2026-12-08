@@ -1,7 +1,7 @@
 // Só no APK: o WebView do Android não tem speechSynthesis; isto o imita usando a voz do Android (ponte DoxieVoz)
 (() => {
   if (window.speechSynthesis || !window.DoxieVoz) return;
-  let n = 0; const fila = new Map();
+  let n = 0, pausados = []; const fila = new Map();
   window.__vozFim = id => { const u = fila.get(id); fila.delete(id); synth.speaking = fila.size > 0; u?.onend?.({}); };
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t || ''; this.lang = 'en-US'; this.rate = 1; this.voice = null; } };
   const synth = window.speechSynthesis = {
@@ -11,9 +11,10 @@
       if (!DoxieVoz.fala(id, u.text, u.voice?.lang || u.lang, u.rate)) { fila.delete(id); setTimeout(() => u.onerror?.({ error: 'synthesis-unavailable' })); }
       else setTimeout(() => u.onstart?.({}));
     },
-    cancel() { fila.clear(); synth.speaking = false; DoxieVoz.para(); },
-    pause() { synth.paused = true; DoxieVoz.para(); },
-    resume() { synth.paused = false; },
+    cancel() { fila.clear(); pausados = []; synth.paused = false; synth.speaking = false; DoxieVoz.para(); },
+    // pausar não pode disparar onend (a aula acharia que a fala acabou e pularia): guarda e fala de novo ao retomar
+    pause() { if (!fila.size) return; synth.paused = true; pausados = [...fila.values()]; fila.clear(); DoxieVoz.para(); },
+    resume() { if (!synth.paused) return; synth.paused = false; const us = pausados; pausados = []; us.forEach(u => synth.speak(u)); },
     getVoices: () => [],
     addEventListener() {}, removeEventListener() {}, onvoiceschanged: null
   };
@@ -54,3 +55,14 @@
   };
   setInterval(atualiza, 5000); // pega a voz do Android começando e terminando
 })();
+
+// O app foi para segundo plano (Java chama isto antes de congelar a página): pausa o que estiver tocando,
+// para não voltar com áudio e animação fora de sincronia. A pessoa continua no ▶ quando voltar.
+window.__doxiePausa = () => {
+  try {
+    if (typeof gOn !== 'undefined' && gOn) document.getElementById('gPlay').click();
+    if (typeof GA !== 'undefined' && GA.tocando) gaPara();
+    if (typeof reading !== 'undefined' && reading) pauseReading(); // guarda a frase: "Continuar" retoma dali
+    if (typeof player !== 'undefined' && !player.paused) player.pause();
+  } catch (e) { console.warn('pausa: ' + e.message); }
+};
