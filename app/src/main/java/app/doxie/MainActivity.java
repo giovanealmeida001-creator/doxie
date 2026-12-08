@@ -47,13 +47,13 @@ public class MainActivity extends Activity {
         fundo.addView(web);
         setContentView(fundo);
         fundo.setOnApplyWindowInsetsListener((v, ins) -> {
-            int t, b, l, r;
+            int t, bx, l, r;
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets s = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
                 android.graphics.Insets k = ins.getInsets(android.view.WindowInsets.Type.ime());
-                t = s.top; l = s.left; r = s.right; b = Math.max(s.bottom, k.bottom);
-            } else { t = ins.getSystemWindowInsetTop(); l = ins.getSystemWindowInsetLeft(); r = ins.getSystemWindowInsetRight(); b = ins.getSystemWindowInsetBottom(); }
-            v.setPadding(l, t, r, b);
+                t = s.top; l = s.left; r = s.right; bx = Math.max(s.bottom, k.bottom);
+            } else { t = ins.getSystemWindowInsetTop(); l = ins.getSystemWindowInsetLeft(); r = ins.getSystemWindowInsetRight(); bx = ins.getSystemWindowInsetBottom(); }
+            v.setPadding(l, t, r, bx);
             return ins;
         });
 
