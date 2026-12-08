@@ -109,7 +109,8 @@ window.PASSOS.unshift(
 );
 window.PASSOS_UNITS[0] = 'Sons e letras';
 // nome falado de cada letra (o tools/gerar-passos.mjs grava audio/l/<letra>.mp3 com isto)
-window.PASSOS_LETRAS = { a: 'ay', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'ef', g: 'gee', h: 'aitch', i: 'eye', j: 'jay', k: 'kay', l: 'el', m: 'em',
+window.PASSOS_LETRAS = { a: 'A.', // "ay" a voz lia como "aye" (ai)
+  b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'ef', g: 'gee', h: 'aitch', i: 'eye', j: 'jay', k: 'kay', l: 'el', m: 'em',
   n: 'en', o: 'oh', p: 'pee', q: 'cue', r: 'ar', s: 'ess', t: 'tee', u: 'you', v: 'vee', w: 'double you', x: 'ex', y: 'why', z: 'zee' };
 
 // Palavrinhas que as frases usam e nenhuma lição apresentou: a lição mostra cada uma antes da frase em que ela aparece
