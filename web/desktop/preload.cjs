@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('desktop', {
   drag: on => ipcRenderer.send('drag', !!on),
   voz: texto => ipcRenderer.invoke('voz:falar', String(texto)),
   lembrete: l => ipcRenderer.invoke('lembrete', l),
+  acordado: on => ipcRenderer.send('acordado', !!on),
   video: {
     pick: () => ipcRenderer.invoke('video:pick'),
     open: src => ipcRenderer.invoke('video:open', src),

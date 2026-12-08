@@ -1,6 +1,6 @@
 // Versão de PC do Doxie (Electron): janela do app + legenda transparente por cima de tudo.
 // Serve o próprio app num servidor local (mesma origem nas duas janelas = mesmo vocabulário) e liga o transcritor.
-const { app, BrowserWindow, ipcMain, session, desktopCapturer, screen, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, session, desktopCapturer, screen, dialog, Notification, powerSaveBlocker } = require('electron');
 const { Job, FFMPEG, FFPROBE } = require('./video.cjs');
 const { spawn, execFile } = require('node:child_process');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
@@ -109,6 +109,13 @@ function tarefa(l) {
   if (TESTE) return Promise.resolve('teste: schtasks ' + args.join(' '));
   return new Promise(ok => execFile('schtasks', args, { windowsHide: true }, (e, out, err) => ok(e && l.on ? 'erro: ' + (err || e.message) : 'ok')));
 }
+// Tela acesa enquanto o app toca áudio (o Windows apagaria a tela no meio da aula)
+let bloqueio = null;
+ipcMain.on('acordado', (_e, on) => {
+  if (TESTE) console.log('tela acesa: ' + on);
+  if (on && bloqueio === null) bloqueio = powerSaveBlocker.start('prevent-display-sleep');
+  else if (!on && bloqueio !== null) { powerSaveBlocker.stop(bloqueio); bloqueio = null; }
+});
 ipcMain.handle('lembrete', async (_e, l) => {
   const ant = lerLemb(), novo = { ...ant, ...l };
   if (novo.hora && !/^\d\d:\d\d$/.test(novo.hora)) return 'hora inválida';

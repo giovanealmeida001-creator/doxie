@@ -511,3 +511,28 @@ $('accentPick').oninput = e => setLook('accent', e.target.value);
 $('fsPick').oninput = e => setLook('fs', +e.target.value);
 
 applyLook(); renderLib(); updateDue();
+
+// Tela acesa enquanto toca áudio (aula de gramática, narração do texto, explicação animada, voz do sistema).
+// Celular: ponte DoxieVoz do APK; PC: Electron. No navegador comum não faz nada.
+// Quando para, espera 1 min antes de deixar a tela apagar sozinha de novo.
+(() => {
+  const acorda = window.DoxieVoz?.acordado ? on => DoxieVoz.acordado(on) : window.desktop?.acordado;
+  if (!acorda) return;
+  const tocando = new Set(); let aceso = false, timer;
+  const atualiza = () => {
+    const agora = tocando.size > 0 || window.speechSynthesis?.speaking;
+    clearTimeout(timer);
+    if (agora && !aceso) { aceso = true; acorda(true); }
+    else if (!agora && aceso) timer = setTimeout(() => { aceso = false; acorda(false); }, 60000);
+  };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (!this.__doxie) {
+      this.__doxie = true;
+      this.addEventListener('playing', () => { tocando.add(this); atualiza(); });
+      for (const ev of ['pause', 'ended', 'emptied', 'error']) this.addEventListener(ev, () => { tocando.delete(this); atualiza(); });
+    }
+    return play.apply(this, arguments);
+  };
+  setInterval(atualiza, 5000); // pega a voz do Android começando e terminando
+})();
