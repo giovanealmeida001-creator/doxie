@@ -5,23 +5,48 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const pick = (a, n, not) => shuffle(a.filter(x => x !== not)).slice(0, n);
 const bare = s => s.replace(/[^A-Za-z' ]/g, '').split(' ').filter(Boolean); // palavras sem pontuação
 const sayEn = w => play(`audio/w/${encodeURIComponent(w.toLowerCase())}.mp3`, w);
+const sig = w => w[1].split(" · ")[0]; // nas perguntas, sem a dica ("A de apple" entregaria a resposta)
+const sayW = w => w[3] ? play(`audio/${w[3]}`, w[0]) : sayEn(w[0]); // letras e sons têm áudio próprio (audio/l/, exemplo)
 const sayPhrase = (L, i) => play(`audio/p/${L.id}-${i}.mp3`, L.phrases[i][0]);
 const today = () => new Date().toISOString().slice(0, 10);
+
+// Ninguém monta frase com palavra que nunca viu: cada palavra das frases que nenhuma lição anterior (nem esta)
+// apresentou vira uma "palavrinha nova" (tradução em PASSOS_GLOSS), mostrada logo antes da 1ª frase que a usa
+const GL = new Map(); // inglês → português, para mostrar a frase palavra por palavra
+{ const visto = new Set();
+  for (const L of PASSOS) {
+    L.extra = [];
+    if (!L.unit) continue; // letras e sons não contam como palavras
+    L.words.forEach(w => { GL.set(w[0].toLowerCase(), w[1]); w[0].toLowerCase().split(' ').forEach(x => visto.add(x)); });
+    L.phrases.forEach((ph, i) => bare(ph[0]).forEach((x, j) => { const k = x.toLowerCase();
+      if (!visto.has(k)) { visto.add(k); L.extra.push({ i, w: [j ? x : k, PASSOS_GLOSS[k] || ''] }); } }));
+  }
+  Object.entries(PASSOS_GLOSS).forEach(([k, v]) => GL.has(k) || GL.set(k, v));
+}
+const gloss = en => { const t = bare(en), out = [];
+  for (let i = 0; i < t.length; i++) { const dois = `${t[i]} ${t[i + 1]}`.toLowerCase(); // "thank you", "wake up"
+    if (GL.has(dois)) out.push([t[i] + ' ' + t[++i], GL.get(dois)]); else out.push([t[i], GL.get(t[i].toLowerCase()) || '']); }
+  return out; };
+{ const falta = PASSOS.flatMap(L => L.phrases.flatMap(ph => gloss(ph[0]).filter(g => !g[1]).map(g => g[0])));
+  console.assert(!falta.length, 'palavra de frase sem tradução: ' + falta); }
 
 // Dificuldade cresce com a unidade: mais blocos falsos, mais frases só de ouvido e palavras para digitar.
 function buildQueue(L) {
   const W = L.words, q = [], u = L.unit || 1;
-  W.forEach(w => q.push({ t: 'new', w, opts: shuffle([w, ...pick(W, 3, w)]) }));
+  W.forEach(w => q.push({ t: 'intro', w }, { t: 'new', w, opts: shuffle([w, ...pick(W, 3, w)]) })); // primeiro mostra, depois pergunta
   q.push({ t: 'match' });
   pick(W, 2).forEach(w => q.push({ t: 'trans', w, opts: shuffle([w, ...pick(W, 3, w)]) }));
   pick(W, 2).forEach(w => q.push({ t: 'listen', w, opts: shuffle([w, ...pick(W, 3, w)]) }));
   if (u >= 2) pick(W, u).forEach(w => q.push({ t: 'type', w }));
-  L.phrases.forEach((p, i) => q.push({ t: i >= L.phrases.length - (u >= 3 ? 2 : 1) ? 'hear' : 'build', i }));
+  L.phrases.forEach((p, i) => {
+    (L.extra || []).filter(e => e.i === i).forEach(e => q.push({ t: 'intro', w: e.w }));
+    q.push({ t: 'see', i }, { t: i >= L.phrases.length - (u >= 3 ? 2 : 1) ? 'hear' : 'build', i });
+  });
   return q;
 }
-console.assert(buildQueue({ words: [['a', 'x', ''], ['b', 'y', ''], ['c', 'z', ''], ['d', 'w', '']], phrases: [['A b.', ''], ['C d.', '']] }).length === 11, 'buildQueue');
+console.assert(buildQueue({ words: [['a', 'x', ''], ['b', 'y', ''], ['c', 'z', ''], ['d', 'w', '']], phrases: [['A b.', ''], ['C d.', '']] }).length === 17, 'buildQueue');
 console.assert(buildQueue({ unit: 3, words: [['a', 'x', ''], ['b', 'y', ''], ['c', 'z', ''], ['d', 'w', '']], phrases: [['A b.', ''], ['C d.', ''], ['E f.', '']] }).filter(x => x.t === 'type' || x.t === 'hear').length === 5, 'buildQueue u3');
-const norm = s => s.toLowerCase().replace(/[^a-z' ]/g, '').replace(/s+/g, ' ').trim();
+const norm = s => s.toLowerCase().replace(/[^a-z' ]/g, '').replace(/\s+/g, ' ').trim();
 console.assert(norm('  Wake  UP! ') === 'wake up', 'norm');
 console.assert(bare("Hello, Lia! I'm").join() === "Hello,Lia,I'm", 'bare');
 
@@ -32,8 +57,8 @@ function renderPassos() {
   const s = PS(), nextIx = PASSOS.findIndex(L => !s.stars[L.id]);
   $('pStats').innerHTML = `<span title="Dias seguidos">🔥 <b>${s.day === today() || isYesterday(s.day) ? s.streak : 0}</b> ${s.streak === 1 ? 'dia' : 'dias'}</span><span title="Pontos">⭐ <b>${s.xp}</b> XP</span>`;
   const units = [...new Set(PASSOS.map(L => L.unit))];
-  $('pList').innerHTML = units.map(u => `<h2 class="punit"><small>Unidade ${u}</small>${esc(PASSOS_UNITS[u] || '')}</h2><div class="trail" style="--lv:var(--lv-${['A1', 'A2', 'B1'][u - 1] || 'B2'})">${PASSOS.map((L, i) => L.unit !== u ? '' : (() => {
-    const n = s.stars[L.id] || 0, locked = nextIx >= 0 && i > nextIx;
+  $('pList').innerHTML = units.map(u => `<h2 class="punit"><small>Unidade ${u}</small>${esc(PASSOS_UNITS[u] || '')}</h2><div class="trail" style="--lv:var(--lv-${['A1', 'A1', 'A2', 'B1'][u] || 'B2'})">${PASSOS.map((L, i) => L.unit !== u ? '' : (() => {
+    const n = s.stars[L.id] || 0, locked = !n && i > 0 && !s.stars[PASSOS[i - 1].id]; // abre quando a anterior foi feita (quem já tinha progresso não perde nada)
     return `<div class="step ${n ? 'done' : ''} ${i === nextIx ? 'next' : ''} ${locked ? 'locked' : ''}" ${locked ? '' : `data-p="${L.id}" tabindex="0" role="button"`}>
       <span class="node">${locked ? '🔒' : L.emoji}</span><span class="txt"><b>${esc(L.title)}</b><small>${n ? '★'.repeat(n) + '☆'.repeat(3 - n) : locked ? 'complete a anterior para liberar' : L.words.map(w => w[0]).slice(0, 4).join(' · ') + '…'}</small></span></div>`;
   })()).join('')}</div>`).join('');
@@ -62,18 +87,29 @@ function nextEx() {
   if (!x) return finish();
   const L = P.L, b = $('pBody');
   const optBtn = (w, i, label) => `<button class="popt" data-i="${i}">${label}</button>`;
-  if (x.t === 'new') {
-    b.innerHTML = `<p class="ptag">🌱 Palavra nova</p><h2 class="pq"><button class="ib pspk" aria-label="Ouvir">🔊</button>${esc(x.w[0])}</h2>
-      <div class="pgrid">${x.opts.map((w, i) => optBtn(w, i, `<span class="pe">${w[2]}</span>${esc(w[1])}`)).join('')}</div>`;
-    sayEn(x.w[0]);
+  if (x.t === 'intro') { // só apresenta: ver, ouvir, saber o que é. Não vale vida.
+    b.innerHTML = `<p class="ptag">🌱 ${L.unit ? 'Palavra nova' : 'Novo'}</p><div class="pintro">${x.w[2] ? `<span class="pe">${x.w[2]}</span>` : ''}
+      <h2 class="pq"><button class="ib pspk" aria-label="Ouvir">🔊</button>${esc(x.w[0])}</h2><p>${esc(x.w[1])}</p></div>
+      <button class="primary pcheck" id="pOk">Entendi</button>`;
+    sayW(x.w);
+  } else if (x.t === 'see') { // a frase antes de montar: áudio, palavra por palavra e a tradução
+    const [en, pt] = L.phrases[x.i];
+    b.innerHTML = `<p class="ptag">👀 Veja a frase</p><div class="pq"><button class="primary pbig pspk" aria-label="Ouvir de novo">🔊</button></div>
+      <div class="pgloss">${gloss(en).map(([w, t]) => `<span><b>${esc(w)}</b><small>${esc(t)}</small></span>`).join('')}</div>
+      <p class="pfrase">${esc(pt)}</p><button class="primary pcheck" id="pOk">Entendi</button>`;
+    sayPhrase(L, x.i);
+  } else if (x.t === 'new') {
+    b.innerHTML = `<p class="ptag">${L.pergunta || 'Qual é a certa?'}</p><h2 class="pq"><button class="ib pspk" aria-label="Ouvir">🔊</button>${esc(x.w[0])}</h2>
+      <div class="pgrid">${x.opts.map((w, i) => optBtn(w, i, `<span class="pe">${w[2]}</span>${esc(sig(w))}`)).join('')}</div>`;
+    sayW(x.w);
   } else if (x.t === 'trans') {
-    b.innerHTML = `<p class="ptag">O que significa?</p><h2 class="pq"><button class="ib pspk" aria-label="Ouvir">🔊</button>${esc(x.w[0])}</h2>
-      <div class="pgrid">${x.opts.map((w, i) => optBtn(w, i, esc(w[1]))).join('')}</div>`;
-    sayEn(x.w[0]);
+    b.innerHTML = `<p class="ptag">${L.pergunta || 'O que significa?'}</p><h2 class="pq"><button class="ib pspk" aria-label="Ouvir">🔊</button>${esc(x.w[0])}</h2>
+      <div class="pgrid">${x.opts.map((w, i) => optBtn(w, i, esc(sig(w)))).join('')}</div>`;
+    sayW(x.w);
   } else if (x.t === 'listen') {
     b.innerHTML = `<p class="ptag">Ouça e escolha a palavra</p><div class="pq"><button class="primary pbig pspk" aria-label="Ouvir de novo">🔊</button></div>
       <div class="pgrid">${x.opts.map((w, i) => optBtn(w, i, esc(w[0]))).join('')}</div>`;
-    sayEn(x.w[0]);
+    sayW(x.w);
   } else if (x.t === 'type') {
     b.innerHTML = `<p class="ptag">Escreva o que você ouviu</p><div class="pq"><button class="primary pbig pspk" aria-label="Ouvir de novo">🔊</button></div>
       <input id="pType" class="ptype" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="digite em inglês" aria-label="Resposta em inglês">
@@ -81,12 +117,12 @@ function nextEx() {
     $('pType').oninput = e => { $('pCheck').disabled = !e.target.value.trim(); };
     $('pType').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) $('pCheck').click(); };
     setTimeout(() => $('pType')?.focus(), 50);
-    sayEn(x.w[0]);
+    sayW(x.w);
   } else if (x.t === 'match') {
     const W = L.words;
     b.innerHTML = `<p class="ptag">Ligue os pares</p><div class="pmatch">
       <div>${shuffle(W).map(w => `<button class="popt" data-en="${esc(w[0])}">${esc(w[0])}</button>`).join('')}</div>
-      <div>${shuffle(W).map(w => `<button class="popt" data-pt="${esc(w[0])}">${esc(w[1])}</button>`).join('')}</div></div>`;
+      <div>${shuffle(W).map(w => `<button class="popt" data-pt="${esc(w[0])}">${esc(sig(w))}</button>`).join('')}</div></div>`;
     P.sel = null; P.left = W.length;
   } else { // build (português → montar em inglês) ou hear (ouvir → montar)
     const [en, pt] = L.phrases[x.i], words = bare(en);
@@ -104,7 +140,8 @@ function nextEx() {
 $('pBody').onclick = e => {
   const x = P?.ex, btn = e.target.closest('button');
   if (!x || !btn || !$('pFb').hidden) return;
-  if (btn.classList.contains('pspk')) return x.t === 'hear' ? sayPhrase(P.L, x.i) : sayEn(x.w[0]);
+  if (btn.classList.contains('pspk')) return x.t === 'hear' || x.t === 'see' ? sayPhrase(P.L, x.i) : sayW(x.w);
+  if (btn.id === 'pOk') { P.done++; return nextEx(); }
   if (x.t === 'match') return matchTap(btn);
   if (btn.dataset.i != null) { // escolha única: responde ao tocar
     const w = x.opts[+btn.dataset.i], ok = w === x.w;
@@ -126,7 +163,7 @@ $('pBody').onclick = e => {
 
 function matchTap(btn) {
   if (btn.disabled) return;
-  if (btn.dataset.en) sayEn(btn.dataset.en);
+  if (btn.dataset.en) sayW(P.L.words.find(w => w[0] === btn.dataset.en));
   if (!P.sel || (!!P.sel.dataset.en === !!btn.dataset.en)) { // primeira escolha, ou trocou dentro da mesma coluna
     P.sel?.classList.remove('sel'); P.sel = btn; btn.classList.add('sel'); return;
   }

@@ -91,3 +91,53 @@ window.PASSOS = [
 ];
 window.PASSOS_UNITS = { 1: 'Primeiras palavras', 2: 'Frases do dia a dia', 3: 'Conversas de verdade' };
 
+
+// ---- Unidade 0: antes da primeira palavra, as letras e os sons que o português não tem ----
+// [o que aparece, como se fala / dica, emoji, arquivo de áudio em audio/]. Outro idioma traz a sua própria unidade 0.
+const letra = (l, fala, e, ex) => [l, `fala-se “${fala}” · ${l} de ${ex}`, e, `l/${l.toLowerCase()}.mp3`];
+window.PASSOS.unshift(
+  { unit: 0, id: 's-letras1', title: 'Letras A a I', emoji: '🔤', pergunta: 'Como se fala?', phrases: [],
+    words: [letra('A', 'ei', '🍎', 'apple'), letra('B', 'bi', '🐦', 'bird'), letra('C', 'si', '🐱', 'cat'), letra('D', 'di', '🐶', 'dog'), letra('E', 'í', '🥚', 'egg'), letra('F', 'éf', '🐟', 'fish'), letra('G', 'dji', '👧', 'girl'), letra('H', 'eitch', '🏠', 'house'), letra('I', 'ai', '🍦', 'ice cream')] },
+  { unit: 0, id: 's-letras2', title: 'Letras J a R', emoji: '🔡', pergunta: 'Como se fala?', phrases: [],
+    words: [letra('J', 'djei', '🧃', 'juice'), letra('K', 'kei', '🔑', 'key'), letra('L', 'él', '🍋', 'lemon'), letra('M', 'ém', '🥛', 'milk'), letra('N', 'én', '👃', 'nose'), letra('O', 'ou', '🍊', 'orange'), letra('P', 'pi', '🖊️', 'pen'), letra('Q', 'kiu', '👑', 'queen'), letra('R', 'ar', '🟥', 'red')] },
+  { unit: 0, id: 's-letras3', title: 'Letras S a Z', emoji: '🔠', pergunta: 'Como se fala?', phrases: [],
+    words: [letra('S', 'és', '☀️', 'sun'), letra('T', 'ti', '🍽️', 'table'), letra('U', 'iu', '☂️', 'umbrella'), letra('V', 'vi', '🎻', 'violin'), letra('W', 'dâbliu', '💧', 'water'), letra('X', 'éks', '🩻', 'x-ray'), letra('Y', 'uai', '🟨', 'yellow'), letra('Z', 'zi', '🦓', 'zebra')] },
+  { unit: 0, id: 's-sons', title: 'Sons que não temos', emoji: '👅', pergunta: 'Que som é esse?', phrases: [],
+    words: [['th', 'língua entre os dentes, soprando: three', '👅', 'w/three.mp3'], ['h', 'sopro leve, de quem embaça o vidro: hello', '😮‍💨', 'w/hello.mp3'],
+      ['r', 'ponta da língua para trás, sem encostar: red', '🌀', 'w/red.mp3'], ['w', 'um “u” rápido com biquinho: water', '💋', 'w/water.mp3'],
+      ['fim sem “i”', 'acaba seco: dog, e não “dógui”', '🤐', 'w/dog.mp3'], ['ee longo', 'esticado: eat, diferente do “i” curto de it', '↔️', 'w/eat.mp3']] }
+);
+window.PASSOS_UNITS[0] = 'Sons e letras';
+// nome falado de cada letra (o tools/gerar-passos.mjs grava audio/l/<letra>.mp3 com isto)
+window.PASSOS_LETRAS = { a: 'ay', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'ef', g: 'gee', h: 'aitch', i: 'eye', j: 'jay', k: 'kay', l: 'el', m: 'em',
+  n: 'en', o: 'oh', p: 'pee', q: 'cue', r: 'ar', s: 'ess', t: 'tee', u: 'you', v: 'vee', w: 'double you', x: 'ex', y: 'why', z: 'zee' };
+
+// Palavrinhas que as frases usam e nenhuma lição apresentou: a lição mostra cada uma antes da frase em que ela aparece
+window.PASSOS_GLOSS = {
+  lia: 'Lia (nome)', tom: 'Tom (nome)', max: 'Max (nome)',
+  am: 'sou, estou', my: 'meu, minha', is: 'é, está', are: 'são, estão, é (com você)', what: 'o que, qual', your: 'seu, sua',
+  this: 'este, esta, isto', love: 'amar', the: 'o, a, os, as', happy: 'feliz', he: 'ele',
+  have: 'ter', a: 'um, uma', black: 'preto', can: 'poder, saber', fly: 'voar',
+  like: 'gostar', want: 'querer', red: 'vermelho', she: 'ela', drinks: 'bebe',
+  sky: 'céu', car: 'carro', bag: 'bolsa', open: 'abrir', on: 'em cima de, em', book: 'livro',
+  two: 'dois, duas', hands: 'mãos', eyes: 'olhos', brown: 'castanho, marrom', wash: 'lavar', hurts: 'dói',
+  an: 'um, uma (antes de vogal)', runs: 'corre', we: 'nós', soccer: 'futebol', reads: 'lê',
+  go: 'ir', to: 'para, a', nice: 'legal', need: 'precisar',
+  brothers: 'irmãos', years: 'anos', old: 'velho (years old = anos de idade)', apples: 'maçãs', minutes: 'minutos',
+  see: 'ver', work: 'trabalhar, trabalho', in: 'em, de', monday: 'segunda-feira', good: 'bom, boa', mom: 'mãe, mamãe',
+  has: 'tem', put: 'colocar', these: 'estes, estas', new: 'novo',
+  it: 'isso, ele (coisa)', raining: 'chovendo', now: 'agora', "don't": 'não (com verbo)', very: 'muito', strong: 'forte',
+  why: 'por que', at: 'às, em', take: 'tomar, pegar', every: 'todo, cada', day: 'dia', home: 'casa, lar', works: 'trabalha', bank: 'banco',
+  late: 'atrasado', there: 'lá (there is = tem)', near: 'perto', by: 'de (de carro, de ônibus)', closed: 'fechado',
+  do: 'fazer (e ajuda a perguntar)', live: 'morar, viver', time: 'hora, tempo', that: 'aquele, aquela, isso',
+  much: 'muito (how much = quanto)', too: 'demais, também', card: 'cartão', gift: 'presente',
+  brazil: 'Brasil', small: 'pequeno', city: 'cidade', for: 'para, por', living: 'vida (for a living = de profissão)', as: 'como',
+  would: 'gostaria (would like)', chicken: 'frango', salad: 'salada', food: 'comida', delicious: 'delicioso', glass: 'copo', of: 'de', orange: 'laranja',
+  excuse: 'desculpar (excuse me = com licença)', me: 'me, mim', station: 'estação', turn: 'virar', blocks: 'quadras', here: 'aqui',
+  reservation: 'reserva', flight: 'voo', leave: 'deixar, sair', clean: 'limpo',
+  will: 'vai (futuro)', send: 'mandar', phone: 'telefone',
+  "let's": 'vamos', going: 'indo (going to = vai)', tonight: 'hoje à noite', watch: 'assistir', study: 'estudar',
+  feel: 'sentir', well: 'bem', headache: 'dor de cabeça', rest: 'descansar', twice: 'duas vezes',
+  great: 'ótimo', her: 'dela, a ela', grandmother: 'avó', pizza: 'pizza', with: 'com', friends: 'amigos', did: 'fez (passado de do)', last: 'passado, último',
+  english: 'inglês', london: 'Londres'
+};
