@@ -41,7 +41,7 @@ jobs:
           npm install --omit=dev --no-audit --no-fund
           # Legendas e vídeos nos PCs dos amigos: whisper (transcrição), modelo, ffmpeg e yt-dlp vão junto, em ferramentas/
           mkdir -p ferramentas/whisper /tmp/w /tmp/f
-          gh release download -R ggml-org/whisper.cpp -p "whisper-bin-x64.zip" -D /tmp/w
+          gh release download b5907 -R ggml-org/whisper.cpp -p "whisper-bin-x64.zip" -D /tmp/w
           unzip -q /tmp/w/whisper-bin-x64.zip -d /tmp/w
           cp "$(dirname "$(find /tmp/w -name whisper-server.exe | head -1)")"/* ferramentas/whisper/
           curl -fsSL -o ferramentas/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin

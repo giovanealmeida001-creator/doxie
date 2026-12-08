@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
         // lembrete diário: mesma configuração que o PC recebe; pede permissão de notificação ao ligar
         @JavascriptInterface
         public String lembrete(String json) {
-            if (json.contains(""on":true") && android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            if (json.contains("\"on\":true") && android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2));
             return Lembrete.salva(MainActivity.this, json);
         }
