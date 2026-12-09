@@ -55,7 +55,7 @@ jobs:
           curl -fsSL -o ferramentas/yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
           ls -la ferramentas ferramentas/whisper
           cd ..
-          npx --yes @electron/packager@18 pc Doxie --platform=win32 --arch=x64 --electron-version=45.6.1 --out=dist --overwrite --asar=false
+          npx --yes @electron/packager@18 pc Doxie --platform=win32 --arch=x64 --electron-version=45.6.1 --icon=pc/desktop/doxie.ico --out=dist --overwrite --asar=false
           cd dist && zip -qr -n .mp3:.webp:.png ../Doxie-PC-Windows.zip Doxie-win32-x64
       - uses: actions/upload-artifact@v4
         with: { name: pc, path: Doxie-PC-Windows.zip, retention-days: 1 }

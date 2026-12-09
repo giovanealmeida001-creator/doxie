@@ -149,7 +149,7 @@ app.whenReady().then(async () => {
     const [src] = await desktopCapturer.getSources({ types: ['screen'] });
     cb({ video: src, audio: 'loopback' });
   });
-  win = new BrowserWindow({ width: 1200, height: 850, title: 'Doxie', icon: path.join(ROOT, 'icon.png'), backgroundColor: '#0A0F1E', autoHideMenuBar: true,
+  win = new BrowserWindow({ width: 1200, height: 850, title: 'Doxie', icon: path.join(__dirname, 'doxie.ico'), backgroundColor: '#0A0F1E', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs') } });
   win.loadURL(base);
   // avisos e erros da página vão para .dados-pc/console.log, para diagnosticar problemas que só aparecem no PC da pessoa

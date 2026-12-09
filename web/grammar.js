@@ -15,19 +15,37 @@ function renderGram() {
     (mine.length ? `<div class="trail" style="--lv:var(--lv-${st.glevel})">${mine.map((l, i) => {
       const done = st.done['g:' + l.id];
       return `<div class="step ${done ? 'done' : ''} ${l.id === nextId ? 'next' : ''}" data-g="${l.id}" tabindex="0" role="button">
-        <span class="node">${done ? '✓' : i + 1}</span><span class="txt"><b>${esc(l.title)}</b><small>${esc(l.sub || '')}${l.sub ? ' · ' : ''}~${Math.round(l.steps.length * 13 / 60)} min</small></span></div>`;
+        <span class="node">${done ? '✓' : i + 1}</span><span class="txt"><b>${esc(l.title)}</b><small>${esc(l.sub || '')}${l.sub ? ' · ' : ''}~${Math.round(l.steps.length * 13 / 60)} min</small></span>${MAPAS[l.id] ? `<button class="gmapa" data-mapa="${l.id}" title="Resumo em mapa mental" aria-label="Resumo de ${esc(l.title)}">🧠</button>` : ''}</div>`;
     }).join('')}</div>` : '<p class="muted">As aulas deste nível estão sendo preparadas.</p>');
 }
 $('gList').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.g) openGram(e.target.dataset.g); };
 $('gList').onclick = e => {
   const lv = e.target.closest('[data-gl]'); if (lv) { st.glevel = lv.dataset.gl; save(); return renderGram(); }
+  const mp = e.target.closest('[data-mapa]'); if (mp) return abreMapa(mp.dataset.mapa);
   const it = e.target.closest('[data-g]'); if (it) openGram(it.dataset.g);
 };
+// Resumo da aula em mapa mental: o tema no centro, as regras em galhos e o erro mais comum embaixo
+function abreMapa(id) {
+  const l = GRAMMAR.find(x => x.id === id), m = MAPAS[id]; if (!l || !m) return;
+  if (gOn) $('gPlay').click(); // pausa a aula enquanto a pessoa lê o resumo
+  const volta = document.activeElement, el = document.createElement('div');
+  el.className = 'gmapa-fundo';
+  el.innerHTML = `<div class="gmapa-box" role="dialog" aria-modal="true" aria-labelledby="gMapaT" style="--lv:var(--lv-${l.level})">
+    <button class="gmapa-x" aria-label="Fechar o resumo">✕</button><h2 id="gMapaT">🧠 Resumo</h2><p class="muted">Para relembrar rápido, sem rever a aula inteira.</p>
+    <div class="mm"><div class="mm-centro"><span aria-hidden="true">${m.e}</span>${esc(l.title)}</div>
+    ${m.r.map(([t, p, ex]) => `<div class="mm-galho"><b>${esc(t)}</b>${p ? `<p>${esc(p)}</p>` : ''}<div class="mm-ex">${ex.map(x => `<span lang="en">${esc(x)}</span>`).join('')}</div></div>`).join('')}
+    <div class="mm-cuidado"><b>⚠️ Cuidado:</b> ${esc(m.cuidado)}</div></div></div>`;
+  const fecha = () => { el.remove(); volta?.focus?.(); };
+  el.onclick = e => { if (e.target === el || e.target.closest('.gmapa-x')) fecha(); };
+  el.onkeydown = e => { if (e.key === 'Escape') fecha(); };
+  document.body.append(el); el.querySelector('.gmapa-x').focus();
+}
+$('gMapaBtn').onclick = () => gl && abreMapa(gl.id);
 
 function openGram(id) {
   gl = GRAMMAR.find(l => l.id === id); gi = 0;
   $('gList').hidden = true; $('gPlayer').hidden = false; $('gTexto').hidden = true;
-  $('gTitle').textContent = gl.title;
+  $('gTitle').textContent = gl.title; $('gMapaBtn').hidden = !MAPAS[gl.id];
   $('gDots').innerHTML = gl.steps.map((_, i) => `<i data-i="${i}"></i>`).join('');
   runStep(0);
 }

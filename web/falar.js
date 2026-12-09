@@ -42,39 +42,64 @@ async function gemini(contents, system, schema) {
   const corpo = (m, semPensa) => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents,
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.7, ...(!semPensa && pensa(m) ? { thinkingConfig: pensa(m) } : {}) } });
   if (!gModels.length) { gModels = null; throw new Error('essa chave não tem acesso a nenhum modelo de texto do Gemini'); }
-  const falhas = [];
-  const inicio = Date.now();
-  for (const m of gModels) { // cota grátis é por modelo: se um esgotar (429), tenta o próximo
-    if (Date.now() - inicio > 50000) break; // no máximo ~1 min esperando no total
+  // cota grátis acaba por modelo e só volta no dia seguinte: quem deu 429 hoje fica para o fim da fila (o log mostrou 3 a 4 s perdidos testando esses)
+  const hoje = new Date().toISOString().slice(0, 10), sc = JSON.parse(localStorage.getItem(GK + '-sem-cota') || '{}');
+  const semCota = sc.dia === hoje ? sc.m || [] : [];
+  const marcaSemCota = m => { semCota.includes(m) || semCota.push(m); localStorage.setItem(GK + '-sem-cota', JSON.stringify({ dia: hoje, m: semCota })); };
+  const fila = [...gModels.filter(m => !semCota.includes(m)), ...gModels.filter(m => semCota.includes(m))];
+  const falhas = [], inicio = Date.now(), corta = new AbortController();
+  // um pedido: devolve o JSON da resposta ou lança {m, s, msg} para tentar outro modelo
+  const tenta = async m => {
     const t0 = Date.now();
+    // modelo sobrecarregado não pode prender a pessoa: 12 s e passa para o próximo
+    const pede = semPensa => fetch(`${GAPI}/models/${m}:generateContent`, { method: 'POST', headers: h, body: corpo(m, semPensa), signal: AbortSignal.any ? AbortSignal.any([corta.signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000) }); // WebView antigo: sem cancelar o perdedor
     let r;
-    // modelo que trava (sobrecarregado) não pode prender a pessoa: 25 s e passa para o próximo
-    const pede = semPensa => fetch(`${GAPI}/models/${m}:generateContent`, { method: 'POST', headers: h, body: corpo(m, semPensa), signal: AbortSignal.timeout(25000) });
     try {
       r = await pede(false);
       if (r.status === 400 && /think/i.test(await r.clone().text())) r = await pede(true); // modelo não aceita o ajuste de pensamento
-    }
-    catch (e) { falhas.push({ m, s: 'sem resposta', msg: e.name === 'TimeoutError' ? 'demorou mais de 25 s' : e.message }); console.warn('Gemini', m, 'sem resposta', e.name, e.message); continue; }
+    } catch (e) { throw { m, s: 'sem resposta', msg: e.name === 'TimeoutError' ? 'demorou mais de 12 s' : e.message }; }
     if (r.status === 429 || r.status === 404 || r.status >= 500) {
       const e = await r.json().catch(() => ({}));
+      if (r.status === 429) marcaSemCota(m);
       if (r.status === 404) { // "no longer available... use models/X": esquece este e tenta o que o Google indicou
         localStorage.setItem(GK + '-fora', JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(GK + '-fora') || '[]'), m])]));
         const novo = /models\/([\w.-]+)/.exec((e.error?.message || '').split('use ')[1] || '')?.[1];
-        if (novo && !gModels.includes(novo)) gModels.push(novo);
+        if (novo && !gModels.includes(novo)) { gModels.push(novo); fila.push(novo); }
       }
-      falhas.push({ m, s: r.status, msg: e.error?.message || '' }); console.warn('Gemini', m, r.status, e.error?.message); continue;
+      throw { m, s: r.status, msg: e.error?.message || '' };
     }
     const j = await r.json();
-    if (!r.ok) throw new Error(j.error?.message || r.status);
+    if (!r.ok) throw Object.assign(new Error(j.error?.message || r.status), { fatal: true });
     const txt = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text).join('');
     console.warn('Gemini ok', m, Date.now() - t0, 'ms', j.candidates?.[0]?.finishReason);
     localStorage.setItem(GK + '-modelo', m);
-    if (!txt) throw new Error('o Gemini não respondeu (bloqueio de conteúdo)');
-    try { return JSON.parse(txt); } catch { throw new Error('resposta cortada do Gemini (' + (j.candidates?.[0]?.finishReason || '?') + ')'); }
-  }
-  if (falhas.every(f => f.s === 429)) throw new Error('limite grátis do Gemini atingido; tente daqui a um minuto');
-  const f = falhas.find(f => f.s !== 429) || {};
-  throw new Error(`o Gemini não respondeu (${f.m} ${f.s}: ${(f.msg || '').slice(0, 160)})`);
+    if (!txt) throw Object.assign(new Error('o Gemini não respondeu (bloqueio de conteúdo)'), { fatal: true });
+    try { return JSON.parse(txt); } catch { throw Object.assign(new Error('resposta cortada do Gemini (' + (j.candidates?.[0]?.finishReason || '?') + ')'), { fatal: true }); }
+  };
+  // um modelo de cada vez, mas se ele passar de 4 s sem responder, pergunta ao próximo junto e fica com quem responder primeiro
+  return new Promise((ok, erro) => {
+    let vivos = 0, acabou = false;
+    const termina = (fn, v) => { if (!acabou) { acabou = true; corta.abort(); fn(v); } };
+    const desiste = () => {
+      if (falhas.every(f => f.s === 429)) return termina(erro, new Error('limite grátis do Gemini atingido; tente daqui a um minuto'));
+      const f = falhas.find(f => f.s !== 429) || {};
+      termina(erro, new Error(`o Gemini não respondeu (${f.m} ${f.s}: ${(f.msg || '').slice(0, 160)})`));
+    };
+    const proximo = () => {
+      if (acabou) return;
+      const m = Date.now() - inicio < 40000 && fila.shift(); // no máximo ~40 s esperando no total
+      if (!m) return vivos || desiste();
+      vivos++;
+      const reforco = setTimeout(proximo, 4000);
+      tenta(m).then(v => termina(ok, v), e => {
+        vivos--; clearTimeout(reforco);
+        if (e.fatal) return termina(erro, e);
+        if (!acabou) { falhas.push(e); console.warn('Gemini', e.m, e.s, e.msg); }
+        proximo();
+      });
+    };
+    proximo();
+  });
 }
 
 // ---------- Microfone: grava, devolve o blob para tocar e o WAV 16 kHz para o Gemini ----------

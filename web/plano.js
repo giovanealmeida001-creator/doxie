@@ -25,7 +25,7 @@ for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventList
 function atividade() {
   const v = document.querySelector('.view.on')?.id, ativo = Date.now() - ultimoGesto < 60000;
   const narrando = !player.paused;
-  if (document.hidden) return {};
+  if (document.hidden || pausado()) return {};
   if (v === 'vRead' && cur && guiaOn() && ![st.agenda?.texto, st.agenda?.flu].includes(cur.t.id)) return narrando || ativo ? { extra: 1 } : {};
   if (v === 'vRead' && cur) { const rel = st.done[cur.t.id]; if (narrando) return ouvirTudo ? { ouvir: 1 } : rel ? { fluencia: 1 } : { ler: 0.5, ouvir: 0.5 }; return ativo ? (rel ? { fluencia: 1 } : { ler: 1 }) : {}; }
   // vídeos com legenda (aba Legendas, PC) e textos fora do plano do dia: horas extracurriculares, à parte das metas
@@ -59,6 +59,23 @@ setInterval(() => {
   renderBanner();
 }, PASSO * 1000);
 addEventListener('beforeunload', () => save());
+
+// Relógio de estudo no topo: o tempo que o app já conta sozinho, à vista, com pausa (pausa vale só para hoje)
+const pausado = () => st.pausa === dia();
+const minTotalHoje = () => Math.floor(Object.values((st.tempo || {})[dia()] || {}).reduce((a, b) => a + b, 0) / 60);
+const fmtMin = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '');
+function renderRelogio() {
+  let el = $('relogio');
+  if (!el) { el = document.createElement('button'); el.id = 'relogio'; el.className = 'relogio'; document.body.append(el);
+    el.onclick = () => { st.pausa = pausado() ? null : dia(); save(); renderRelogio(); }; }
+  const p = pausado(), m = minTotalHoje(), meta = +st.plano || 40;
+  el.classList.toggle('pausa', p);
+  el.innerHTML = p ? '⏸ <span>Pausado</span>' : `⏱ <b>${fmtMin(m)}</b><span> de ${fmtMin(meta)}</span>`;
+  el.title = p ? 'Tempo de estudo pausado. Toque para voltar a contar.' : 'Tempo de estudo de hoje (conta sozinho enquanto você estuda). Toque para pausar.';
+  el.setAttribute('aria-label', p ? 'Tempo de estudo pausado. Voltar a contar' : `Estudou ${fmtMin(m)} de ${fmtMin(meta)} hoje. Pausar a contagem`);
+}
+console.assert(fmtMin(5) === '5 min' && fmtMin(60) === '1 h' && fmtMin(125) === '2 h 05', 'fmtMin');
+renderRelogio(); setInterval(renderRelogio, PASSO * 1000);
 
 const minHoje = k => Math.floor(((st.tempo || {})[dia()]?.[k] || 0) / 60);
 const planoAtual = () => PLANOS[st.plano] || PLANOS[40];
@@ -115,7 +132,19 @@ const ORDEM = [
 const guiaOn = () => st.guia !== false;                     // acompanhamento: ligado por padrão, a pessoa desliga no Guia
 const guiaHoje = () => guiaOn() && st.guiaDia === dia();     // estudo guiado começado hoje: mostra a barra em todas as telas
 // passo feito: terminou a matéria do dia (aula, texto, conversa...) ou cumpriu o tempo do plano
-const passoFeito = k => minHoje(k) >= planoAtual()[k] || !!agenda().feito?.[k];
+// planos longos são várias rodadas do ciclo de 40 min, cada uma com texto, aula e conversa novos
+// (antes o plano de 2 h acabava em 30 min: a atividade de cada matéria era do mesmo tamanho em qualquer plano)
+const rodadas = () => Math.max(1, Math.round((+st.plano || 40) / 40));
+const minRodada = k => Math.max(0, minHoje(k) - (agenda().base?.[k] || 0));
+const passoFeito = k => minRodada(k) >= planoAtual()[k] / rodadas() || !!agenda().feito?.[k];
+const temRodada = () => passoAtual() < 0 && (agenda().rodada || 1) < rodadas();
+function novaRodada() {
+  const a = agenda(), base = Object.fromEntries(Object.keys(TIPOS).map(k => [k, minHoje(k)]));
+  st.agenda = null; const n = agenda(); // texto e aula já feitos saem da escolha: vem o próximo da trilha
+  Object.assign(n, { rodada: (a.rodada || 1) + 1, base, flu: st.done[a.texto] ? a.texto : a.flu });
+  if (n.tema === a.tema && n.tema !== 'texto') { const ts = Object.keys(TEMAS).filter(k => k !== 'livre' && k !== 'texto'); n.tema = ts[(ts.indexOf(a.tema) + 1) % ts.length]; }
+  save(); renderBanner();
+}
 const pulado = k => !!agenda().pulados?.includes(k);
 // passo atual: o primeiro não feito e não pulado; depois deles, volta aos pulados (o dia só fecha com tudo feito)
 const passoAtual = () => { const i = ORDEM.findIndex(([k]) => !passoFeito(k) && !pulado(k)); return i >= 0 ? i : ORDEM.findIndex(([k]) => !passoFeito(k)); }; // -1 = plano do dia completo
@@ -346,7 +375,7 @@ function lerSozinho() {
   av.hidden = !so; av.textContent = '📖 Nesta etapa, leia por conta própria, sem a narração. Se travar numa palavra, toque nela. No próximo passo, “Ouvir”, você escuta o texto inteiro.';
 }
 const _openText = openText; openText = id => { _openText(id); lerSozinho(); };
-function comecaGuiado() { st.guia = true; st.guiaDia = dia(); save(); const i = passoAtual(); if (i >= 0) irPasso(ORDEM[i][0]); renderBanner(); }
+function comecaGuiado() { st.guia = true; st.guiaDia = dia(); if (temRodada()) novaRodada(); save(); const i = passoAtual(); if (i >= 0) irPasso(ORDEM[i][0]); renderBanner(); }
 
 // Fim de uma matéria (chamado por app.js, grammar.js e pelos pontos do Doxie): marca o passo como feito
 // e, no estudo guiado, entrega na hora a próxima matéria, sem a pessoa ter que procurar.
@@ -385,10 +414,11 @@ function proximo(titulo, k, mat, nota) {
   if (k && pulado(k) && !nota) nota = 'Você tinha deixado essa matéria para depois.';
   el.innerHTML = `<div class="gproxbox" role="dialog" aria-modal="true" aria-labelledby="gProxT"><img src="${DX(fim ? 'comemorando' : k ? 'correndo' : 'farejando')}" alt="">
     <div><h2 id="gProxT">${titulo}</h2>
-    ${fim ? `<p><b>🎉 Você terminou o plano de hoje!</b> Amanhã eu escolho as próximas matérias.${aval ? ' E você já pode tentar a avaliação para subir de nível.' : ''}</p>`
+    ${fim && temRodada() ? `<p><b>🎉 Rodada ${agenda().rodada || 1} de ${rodadas()} concluída!</b> Para completar o seu tempo de hoje, eu já separei matéria nova: outro texto, a próxima aula e outra conversa.</p>`
+      : fim ? `<p><b>🎉 Você terminou o plano de hoje!</b> Amanhã eu escolho as próximas matérias.${aval ? ' E você já pode tentar a avaliação para subir de nível.' : ''}</p>`
       : !k ? `<p>Ainda falta hoje: <b>${resto.map(([, n]) => n).join(', ')}</b>. Volte quando puder, eu te lembro.${adiantar() ? ' Enquanto isso, quer adiantar a matéria de amanhã?' : ''}</p>`
       : `<p>Próximo: <b>${i + 1}. ${ORDEM[i][1]}</b></p><p class="gpmat">📌 ${esc(mat || materia(k))}</p><p class="muted">${nota || ORDEM[i][2]}</p>`}
-    <div class="gproxbt">${fim ? `<button class="primary" data-px="guia">${aval ? 'Ver a avaliação' : 'Ver o plano'}</button>${agenda().gram ? '<button data-px="refazer">↺ Refazer a aula de hoje</button>' : ''}${adiantar()}<button data-px="x">Fechar</button>`
+    <div class="gproxbt">${fim && temRodada() ? '<button class="primary" data-px="rodada">Começar a próxima rodada</button><button data-px="x">Agora não</button>' : fim ? `<button class="primary" data-px="guia">${aval ? 'Ver a avaliação' : 'Ver o plano'}</button>${agenda().gram ? '<button data-px="refazer">↺ Refazer a aula de hoje</button>' : ''}${adiantar()}<button data-px="x">Fechar</button>`
       : !k ? `${adiantar().replace('<button', '<button class="primary"')}<button data-px="x">Até mais tarde</button><button data-px="guia">Ver o plano</button>`
       : '<button class="primary" data-px="ir">Vamos</button><button data-px="pular">Não posso agora</button>'}</div></div></div>`;
   el.hidden = false; el.querySelector('.primary, button').focus();
@@ -398,6 +428,7 @@ function proximo(titulo, k, mat, nota) {
     if (b === 'ir') irPasso(k);
     if (b === 'pular') pular(k);
     if (b === 'refazer') irPasso('foco', true);
+    if (b === 'rodada') { novaRodada(); irPasso(ORDEM[passoAtual()][0]); }
     if (b === 'guia') show('vGuia');
     const id = e.target.closest('[data-id]')?.dataset.id;
     if (b === 'aula') { st.glevel = agenda().nivel; show('vGram'); openGram(id); }
@@ -414,7 +445,7 @@ let passoVisto = null;
 function renderMetaFalar() {
   const el = $('fMetaG'), k = falarModo === 'shadow' ? 'fluencia' : 'falar', c = k === 'falar' ? 'fala' : 'frase';
   if (!el || !guiaOn() || !$('vFalar').classList.contains('on')) return el && (el.hidden = true);
-  const a = agenda(), n = Math.min(a.conta?.[c] || 0, META_CONTA[c]), meta = META_CONTA[c], m = planoAtual()[k], f = Math.min(minHoje(k), m), ok = passoFeito(k);
+  const a = agenda(), n = Math.min(a.conta?.[c] || 0, META_CONTA[c]), meta = META_CONTA[c], m = Math.round(planoAtual()[k] / rodadas()), f = Math.min(minRodada(k), m), ok = passoFeito(k);
   const pct = Math.max(n / meta, f / m) * 100;
   el.hidden = false; el.classList.toggle('ok', ok);
   el.innerHTML = `<span>🎯</span><span>${ok ? `<b>Meta de hoje cumprida!</b> Pode continuar praticando, se quiser.`
@@ -432,16 +463,17 @@ function renderBanner() {
   b.hidden = !mostra; document.body.classList.toggle('com-guia', mostra);
   if (!mostra) return;
   const i = passoAtual();
+  if (i < 0 && temRodada()) { b.innerHTML = `<span>🎉 <b>Rodada ${agenda().rodada || 1} de ${rodadas()} feita!</b> Falta mais matéria para completar o seu tempo de hoje.</span><button data-gb="rodada" class="primary">Próxima rodada</button><button data-gb="x" aria-label="Fechar">✕</button>`; return; }
   if (i < 0) { b.innerHTML = `<span>🎉 <b>Plano de hoje completo!</b> ${typeof prontidao === 'function' && prontidao(nivelDe()).pronto ? 'Você já pode tentar a avaliação de nível, no Guia.' : 'O que você estudar a mais também conta.'}</span><button data-gb="x" aria-label="Fechar">✕</button>`; return; }
-  const [k, nome] = ORDEM[i], m = planoAtual()[k], f = minHoje(k);
+  const [k, nome] = ORDEM[i], m = Math.round(planoAtual()[k] / rodadas()), f = minRodada(k);
   const antes = passoVisto, acabou = antes !== null && antes < i && passoFeito(ORDEM[antes][0]); // acabou de concluir um passo
   passoVisto = i;
   const aqui = { foco: ['vReview', 'vGram', 'vStart', 'vVocab'], ler: ['vRead'], ouvir: ['vRead'], falar: ['vFalar'], fluencia: ['vFalar', 'vRead'] }[k].includes(v)
     && (v !== 'vFalar' || (falarModo === 'shadow') === (k === 'fluencia'));
-  b.innerHTML = `<span>${acabou ? `✓ <b>${ORDEM[antes][1]}</b> feito! Próximo: ` : pulado(k) ? 'Ficou faltando: ' : `Passo ${i + 1} de ${ORDEM.length}: `}<b>${nome}</b> <small>${Math.min(f, m)}/${m} min${faltam().length > 1 ? ` · faltam ${faltam().length} matérias hoje` : ''}</small></span>
+  b.innerHTML = `<span>${acabou ? `✓ <b>${ORDEM[antes][1]}</b> feito! Próximo: ` : pulado(k) ? 'Ficou faltando: ' : `${rodadas() > 1 ? `Rodada ${agenda().rodada || 1} de ${rodadas()} · ` : ''}Passo ${i + 1} de ${ORDEM.length}: `}<b>${nome}</b> <small>${Math.min(f, m)}/${m} min${faltam().length > 1 ? ` · faltam ${faltam().length} matérias hoje` : ''}</small></span>
     ${aqui && !acabou ? '' : `<button data-gb="ir" class="primary">${acabou ? 'Vamos' : 'Ir para esse passo'}</button>`}<button data-gb="pular">Não posso agora</button><button data-gb="x" aria-label="Esconder a barra">✕</button>`;
 }
-$('gBanner').onclick = e => { const a = e.target.closest('[data-gb]')?.dataset.gb; if (a === 'ir') { const i = passoAtual(); if (i >= 0) irPasso(ORDEM[i][0]); renderBanner(); } if (a === 'pular') { const i = passoAtual(); if (i >= 0) pular(ORDEM[i][0]); } if (a === 'x') { sessionStorage.guiaFechado = 1; renderBanner(); } };
+$('gBanner').onclick = e => { const a = e.target.closest('[data-gb]')?.dataset.gb; if (a === 'ir') { const i = passoAtual(); if (i >= 0) irPasso(ORDEM[i][0]); renderBanner(); } if (a === 'pular') { const i = passoAtual(); if (i >= 0) pular(ORDEM[i][0]); } if (a === 'x') { sessionStorage.guiaFechado = 1; renderBanner(); } if (a === 'rodada') { novaRodada(); irPasso(ORDEM[passoAtual()][0]); } };
 // troca de tela: atualiza a barra (show é a função de navegação do app.js)
 const _show = show; show = v => { _show(v); if (v === 'vGuia') { renderPlano(); renderMeta(); } if (v === 'vLib') renderPlanoMini(); renderBanner(); };
 
@@ -449,12 +481,12 @@ function renderPlano() {
   const box = $('gPlano'); if (!box) return;
   const p = planoAtual(), meta = Object.values(p).reduce((a, b) => a + b), feito = totalHoje(), atual = passoAtual();
   box.innerHTML = `<div class="gphead"><h2>Seu plano de hoje</h2><span>${ORDEM.length - faltam().length} de ${ORDEM.length} matérias · ${feito} de ${meta} min</span></div>
-    <p class="muted gpsoma">${ORDEM.map(([k]) => p[k]).join(' + ')} = ${meta} min por dia. Cada matéria termina quando você conclui a atividade ou quando o tempo dela acaba, o que vier primeiro.</p>
+    <p class="muted gpsoma">${ORDEM.map(([k]) => p[k]).join(' + ')} = ${meta} min por dia. ${rodadas() > 1 ? `Para encher esse tempo, o dia tem <b>${rodadas()} rodadas</b> (você está na ${agenda().rodada || 1}ª), cada uma com texto, aula e conversa novos. ` : ''}Cada matéria termina quando você conclui a atividade ou quando o tempo dela acaba, o que vier primeiro.</p>
     <label class="gptoggle"><input type="checkbox" id="gOn" ${guiaOn() ? 'checked' : ''}> Acompanhamento diário: o Doxie escolhe as matérias de cada dia e guia você passo a passo</label>
     <div class="gpopts" role="group" aria-label="Seu nível"><span>Seu nível:</span>${LEVELS.map(l => `<button data-nivel="${l}" class="${l === st.level ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="gpopts" role="group" aria-label="Tempo por dia"><span>Tempo por dia:</span>${Object.keys(PLANOS).map(m => `<button data-plano="${m}" class="${+m === +(st.plano || 40) ? 'on' : ''}">${m < 60 ? m + ' min' : m === 60 ? '1 h' : (m / 60 + ' h').replace('.', ',')}</button>`).join('')}</div>
     ${lembApi ? `<label class="gptoggle"><img class="glatido" src="${DX('latindo')}" alt=""><input type="checkbox" id="gLemb" ${st.lemb?.on ? 'checked' : ''}> Me lembrar todo dia às <input type="time" id="gHora" value="${st.lemb?.hora || '19:00'}"> se eu ainda não tiver estudado <small class="muted">(com latido 🐕)</small></label>` : ''}
-    ${guiaOn() ? `<button class="primary gpgo" data-gb2="go">${atual < 0 ? 'Plano de hoje completo ✓ Estudar mais' : feito ? 'Continuar o estudo guiado' : 'Começar o estudo guiado'}</button>` : ''}
+    ${guiaOn() ? `<button class="primary gpgo" data-gb2="go">${temRodada() ? `Começar a rodada ${(agenda().rodada || 1) + 1} de ${rodadas()}` : atual < 0 ? 'Plano de hoje completo ✓ Estudar mais' : feito ? 'Continuar o estudo guiado' : 'Começar o estudo guiado'}</button>` : ''}
     ${ORDEM.map(([k, nome, porque], n) => { const t = TIPOS[k], f = minHoje(k), m = p[k], ok = passoFeito(k);
       return `<div class="gpitem${ok ? ' ok' : ''}${guiaOn() && n === atual ? ' agora' : ''}"><div><b>${guiaOn() ? (n + 1) + '. ' : ''}${nome}</b> <small>${t.termo}</small>${guiaOn() ? `<p class="gpmat">📌 Hoje: ${esc(materia(k))}</p>` : ''}${guiaOn() && typeof reforco === 'function' && reforco(k) ? `<p class="gpref">🎯 Reforço: ${reforco(k)}</p>` : ''}<p>${ok ? 'Feito hoje. Mais tempo aqui também conta.' : guiaOn() && pulado(k) ? '⏸ Você deixou para depois. Ainda dá tempo hoje.' : guiaOn() ? porque : t.dica}</p></div>
         <div class="gpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${m}" aria-valuenow="${ok ? m : Math.min(f, m)}" aria-label="${nome}"><i style="width:${ok ? 100 : Math.min(100, f / m * 100)}%"></i></div>
