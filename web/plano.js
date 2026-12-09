@@ -26,8 +26,10 @@ function atividade() {
   const v = document.querySelector('.view.on')?.id, ativo = Date.now() - ultimoGesto < 60000;
   const narrando = !player.paused;
   if (document.hidden) return {};
+  if (v === 'vRead' && cur && guiaOn() && ![st.agenda?.texto, st.agenda?.flu].includes(cur.t.id)) return narrando || ativo ? { extra: 1 } : {};
   if (v === 'vRead' && cur) { const rel = st.done[cur.t.id]; if (narrando) return ouvirTudo ? { ouvir: 1 } : rel ? { fluencia: 1 } : { ler: 0.5, ouvir: 0.5 }; return ativo ? (rel ? { fluencia: 1 } : { ler: 1 }) : {}; }
-  // vídeos com legenda (aba Legendas, PC) são prática livre: não contam no tempo de estudo
+  // vídeos com legenda (aba Legendas, PC) e textos fora do plano do dia: horas extracurriculares, à parte das metas
+  if (v === 'vSubs') return $('vdVideo') && !$('vdVideo').paused || LG.on || ativo ? { extra: 1 } : {};
   if (v === 'vFalar') return ativo || narrando || MIC.rec?.state === 'recording' || VV.on ? (falarModo === 'shadow' ? { fluencia: 1 } : { falar: 1 }) : {};
   if (['vReview', 'vGram', 'vStart', 'vVocab'].includes(v)) return ativo || !gAudio.paused ? { foco: 1 } : {};
   return {};
@@ -64,11 +66,12 @@ const totalHoje = () => Object.keys(TIPOS).reduce((s, k) => s + Math.min(minHoje
 const fmtH = seg => seg < 3600 ? Math.round(seg / 60) + ' min' : (seg / 3600).toFixed(1).replace('.', ',') + ' h';
 function dedicacao() {
   const tp = st.tempo || {}, hoje = Date.parse(dia()), por = {}; let tot = 0, sem = 0;
-  for (const [d, m] of Object.entries(tp)) for (const [k, s] of Object.entries(m)) { tot += s; por[k] = (por[k] || 0) + s; if (hoje - Date.parse(d) < 7 * 864e5) sem += s; }
+  for (const [d, m] of Object.entries(tp)) for (const [k, s] of Object.entries(m)) { por[k] = (por[k] || 0) + s; if (k === 'extra') continue; tot += s; if (hoje - Date.parse(d) < 7 * 864e5) sem += s; }
   const nomes = { ouvir: 'Ouvir', ler: 'Ler', falar: 'Falar', fluencia: 'Fluência', foco: 'Revisão e aulas' }, ds = seguidos();
   return `<div class="gdedic"><b>Sua dedicação</b><p><b>${fmtH(tot)}</b> de estudo no total · <b>${fmtH(sem)}</b> nos últimos 7 dias${ds ? ` · <b>${ds}</b> dia${ds > 1 ? 's' : ''} seguido${ds > 1 ? 's' : ''}` : ''}</p>
+    ${por.extra ? `<p>+ <b>${fmtH(por.extra)}</b> de horas extracurriculares (vídeos com legenda e textos fora do plano)</p>` : ''}
     ${tot ? `<ul>${Object.entries(nomes).map(([k, n]) => `<li><span>${n}</span><span class="gpbar"><i style="width:${Math.round((por[k] || 0) / tot * 100)}%"></i></span><small>${fmtH(por[k] || 0)}</small></li>`).join('')}</ul>` : ''}
-    <p class="muted">Conta só o tempo estudando de verdade: app aberto e parado, ou vídeos na aba Legendas, não entram.</p></div>`;
+    <p class="muted">Conta só o tempo estudando de verdade: app aberto e parado não entra. As horas extracurriculares não contam nas metas do dia.</p></div>`;
 }
 const horasTotal = () => Object.values(st.tempo || {}).reduce((s, d) => s + Object.values(d).reduce((a, b) => a + b, 0), 0) / 3600;
 
