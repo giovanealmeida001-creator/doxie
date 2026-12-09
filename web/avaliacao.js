@@ -11,18 +11,33 @@ const CONSIGO = {
 };
 const AV = { fase: null };
 const proxNivel = nv => LEVELS[LEVELS.indexOf(nv) + 1];
-// Quanto do nível a pessoa já percorreu: textos lidos e aulas feitas
+// Quanto do nível a pessoa já domina: todas as aulas feitas, cada regra acertada em pelo menos 2 revisões espaçadas
+// (2 e 5 dias depois), metade dos textos lidos e metade das palavras do nível em estudo ou conhecidas. Só aí o Doxie sugere a avaliação.
 function prontidao(nv) {
   const tx = LIB[nv] || [], au = GRAMMAR.filter(l => l.level === nv);
   const lidos = tx.filter(t => st.done[t.id]).length, feitas = au.filter(l => st.done['g:' + l.id]).length;
-  const p = ((tx.length ? lidos / tx.length : 1) + (au.length ? feitas / au.length : 1)) / 2;
-  return { lidos, textos: tx.length, feitas, aulas: au.length, pronto: p >= 0.6 };
+  const fixadas = au.filter(l => (st.gsr?.[l.id]?.n || 0) >= 2 || st.done['g:' + l.id] && !quizDe(l.id).length).length;
+  const vo = vocabNivel(nv);
+  return { lidos, textos: tx.length, feitas, fixadas, aulas: au.length, ...vo, pronto: feitas === au.length && fixadas === au.length && lidos >= tx.length / 2 && vo.vistas >= vo.total / 2 };
+}
+// habilidade de cada frase "eu consigo..." (mesma ordem em todos os níveis), para o plano reforçar o ponto fraco
+const HABIL = ['ouvir', 'falar', 'ler', 'falar'];
+const REFORCO = { ouvir: 'ouça a narração duas vezes, a segunda sem olhar o texto', falar: 'na conversa, responda com frases completas e conte detalhes', ler: 'leia o texto inteiro antes de tocar nas palavras, e depois releia' };
+// Ponto a melhorar (da última avaliação e das regras erradas nas revisões): aparece no plano até a próxima avaliação
+function reforco(k) { const h = st.fraco?.habil || []; return h.includes(k) ? REFORCO[k] : ''; }
+function cartaoFraco() {
+  const nv = nivelDe(), f = st.fraco?.nivel === nv ? st.fraco : null;
+  const regras = GRAMMAR.filter(l => l.level === nv && st.gsr?.[l.id]?.erros && st.gsr[l.id].n < 2);
+  if (!f?.habil?.length && !regras.length) return '';
+  return `<div class="gfraco"><b>🎯 O que estamos reforçando</b>
+    ${f?.habil?.length ? `<p>Pela sua avaliação: ${[...new Set(f.habil)].map(h => `<b>${h}</b> (${REFORCO[h]})`).join('; ')}. Isso já está nas matérias de cada dia.</p>` : ''}
+    ${regras.length ? `<p>Regras que você errou na revisão e vão voltar mais vezes: ${regras.map(l => `<button data-aula="${l.id}">📘 ${esc(l.title)}</button>`).join(' ')}</p>` : ''}</div>`;
 }
 function cartaoNivel() {
   const nv = nivelDe(), pr = prontidao(nv), ult = (st.avals || []).filter(a => a.nivel === nv).pop();
-  return `<div class="gnivel${pr.pronto ? ' pronto' : ''}"><div><b>Subir de nível</b>
-    <p>No ${nv}: ${pr.lidos} de ${pr.textos} textos lidos e ${pr.feitas} de ${pr.aulas} aulas feitas.
-    ${pr.pronto ? 'O Doxie acha que você já pode tentar a avaliação.' : 'Quando passar de mais ou menos 60% disso, o Doxie avisa que é hora da avaliação. Mas você pode fazer quando quiser.'}
+  return cartaoFraco() + `<div class="gnivel${pr.pronto ? ' pronto' : ''}"><div><b>Subir de nível</b>
+    <p>No ${nv}: ${pr.feitas} de ${pr.aulas} aulas feitas, ${pr.fixadas} de ${pr.aulas} fixadas nas revisões, ${pr.lidos} de ${pr.textos} textos lidos e ${pr.vistas} de ${pr.total} palavras do nível.
+    ${pr.pronto ? 'Você aprendeu todo o conteúdo do nível. O Doxie acha que já pode tentar a avaliação.' : 'Quando todas as aulas estiverem feitas e fixadas, e metade dos textos e das palavras vistos, o Doxie avisa que é hora da avaliação. Mas você pode fazer quando quiser, para ver como está.'}
     ${ult ? `<br><small>Última avaliação (${ult.dia.split('-').reverse().join('/')}): teste ${ult.teste}%, autoavaliação ${ult.auto}%.</small>` : ''}</p></div>
     <button class="${pr.pronto ? 'primary' : ''}" data-aval="1">Fazer a avaliação do ${nv}</button></div>`;
 }
@@ -32,7 +47,7 @@ function perguntas(nv) {
   return qs.slice(0, 10);
 }
 const tirarMarca = s => esc(String(s)).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/[{}]/g, '');
-function avAbre() { AV.fase = 'auto'; AV.nv = nivelDe(); AV.auto = []; AV.qs = perguntas(AV.nv); AV.i = 0; AV.certas = 0; AV.erradas = []; AV.resp = null; AV.salvo = false; avRender(); $('gAval').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function avAbre() { AV.fase = 'auto'; AV.nv = nivelDe(); AV.auto = []; AV.qs = perguntas(AV.nv); AV.i = 0; AV.certas = 0; AV.erradas = []; AV.resp = null; AV.salvo = false; AV.planejado = false; avRender(); $('gAval').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function avRender() {
   const el = $('gAval'); el.hidden = !AV.fase; if (!AV.fase) return;
   const nv = AV.nv, fechar = '<button class="gavx" data-av="sair" aria-label="Fechar a avaliação">✕</button>';
@@ -58,15 +73,21 @@ function avRender() {
   const passou = teste >= 80 && auto >= 70;
   const revisar = [...new Set(AV.erradas)].map(id => GRAMMAR.find(l => l.id === id)).filter(Boolean);
   const fracas = CONSIGO[nv].filter((_, i) => AV.auto[i] < 2);
+  if (!AV.planejado) { // o resultado vira plano: aulas erradas voltam já, regras recomeçam a repetição, habilidade fraca entra nas matérias
+    AV.planejado = true;
+    st.fraco = passou ? null : { nivel: nv, dia: dia(), habil: CONSIGO[nv].map((_, i) => HABIL[i]).filter((_, i) => AV.auto[i] < 2) };
+    if (!passou) { st.revisarAulas = revisar.map(l => l.id); for (const l of revisar) if (st.gsr?.[l.id]) proxGsr(st.gsr[l.id], false); }
+    save();
+  }
   el.innerHTML = `${fechar}<div class="gavres"><img src="${DX(passou ? 'comemorando' : 'farejando')}" alt=""><div>
     <h2>${passou ? (prox ? `Você está pronto para o ${prox}!` : 'Você domina o C2!') : teste >= 80 ? 'Quase lá!' : 'Ainda não é hora de subir'}</h2>
     <p>Teste: <b>${teste}%</b> de acertos. Autoavaliação: <b>${auto}%</b>.</p>
     ${passou ? '' : teste >= 80 ? `<p>Você foi bem no teste, mas ainda não se sente seguro em:</p><ul>${fracas.map(f => `<li>${f}</li>`).join('')}</ul><p>Continue mais uns dias no ${nv}, focando em ler, ouvir e conversar. Depois tente de novo.</p>`
       : `<p>Para subir, o ideal é acertar 80% ou mais. Reveja estas aulas, e o Doxie vai colocá-las nas matérias dos próximos dias:</p>`}
+    ${!passou && st.fraco?.habil.length ? `<p>Nos próximos dias, o plano vai reforçar: <b>${[...new Set(st.fraco.habil)].join(', ')}</b>.</p>` : ''}
     ${!passou && revisar.length ? `<div class="gavrev">${revisar.map(l => `<button data-aula="${l.id}">📘 ${esc(l.title)}</button>`).join('')}</div>` : ''}
     <div class="gavfim">${passou && prox ? `<button class="primary" data-av="subir">Subir para o ${prox}</button><button data-av="sair">Ficar no ${nv} por enquanto</button>` : '<button class="primary" data-av="sair">Voltar ao plano</button>'}</div>
   </div></div>`;
-  if (!passou && revisar.length) st.revisarAulas = revisar.map(l => l.id), save();
 }
 $('gAval').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -80,6 +101,6 @@ $('gAval').addEventListener('click', e => {
   if (a === 'sair') { AV.fase = null; renderPlano(); }
   avRender();
 });
-$('gPlano').addEventListener('click', e => { if (e.target.closest('[data-aval]')) avAbre(); });
+$('gPlano').addEventListener('click', e => { if (e.target.closest('[data-aval]')) avAbre(); const au = e.target.closest('.gfraco [data-aula]')?.dataset.aula; if (au) { st.glevel = nivelDe(); show('vGram'); openGram(au); } });
 console.assert(LEVELS.every(l => CONSIGO[l]?.length === 4), 'CONSIGO: 4 frases por nível');
 renderPlano();

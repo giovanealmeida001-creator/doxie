@@ -147,7 +147,7 @@ function renderLib() {
     const words = t.text.split(/\s+/).length, c = cover(t);
     return `<div class="tcard" data-id="${t.id}" tabindex="0" role="button" aria-label="${esc(t.title)}">
       ${c ? `<div class="cover" style="background-image:url(${c})"></div>` : `<div class="cover blank">${esc(t.title[0] || '?')}</div>`}
-      <div class="meta"><b>${esc(t.title)}</b><small>${words} palavras${t.vocab ? ' · ' + Object.keys(t.vocab).length + ' novas' : ''}</small></div>
+      <div class="meta"><b>${esc(t.title)}</b><small>${words} palavras${t.vocab ? ' · ' + Object.keys(t.vocab).length + ' novas' : ''}</small>${t.aula && GRAMMAR.find(l => l.id === t.aula) ? `<small class="taula">📘 Texto da aula “${esc(GRAMMAR.find(l => l.id === t.aula).title)}”</small>` : ''}</div>
       ${st.done[t.id] ? '<span class="done">✓ lido</span>' : ''}${t.level === 'PDF' ? `<button class="del" data-del="${t.id}" aria-label="Apagar">🗑</button>` : ''}</div>`;
   }).join('') : `<p class="muted">${st.level === 'PDF' ? 'Importe um PDF ou TXT em inglês para ler aqui.' : 'Textos deste nível em breve.'}</p>`;
 }
@@ -429,15 +429,21 @@ function renderReview() {
   updateDue();
   const c = dueCards()[0];
   if (!c) { $('reviewBox').innerHTML = `<p class="muted">Nada para revisar agora. ${st.cards.length ? 'Volte ' + when(Math.min(...st.cards.map(c => c.due))) + '.' : 'Salve palavras ou frases enquanto lê.'}</p>`; return; }
+  window.variaFrase?.(c); // outra frase com a mesma palavra a cada revisão
+  // depois de 2 acertos, o cartão vira "complete a frase": a palavra some e a pessoa tem que lembrar
+  const re = new RegExp(`\\b${c.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'), cloze = c.kind === 'word' && c.reps >= 2 && re.test(c.ctx);
+  const frente = () => `${esc(c.term)} <button id="rSay" style="padding:0 6px;background:none" aria-label="Ouvir a palavra">🔊</button>`;
+  const frase = () => `${hl(c.ctx, c.term)} <button id="rSayCtx" style="padding:0 6px;background:none" aria-label="Ouvir a frase">🔊</button>`;
   $('reviewBox').innerHTML = `<p class="muted">${dueCards().length} para revisar</p>
-    <div class="card"><div class="front">${esc(c.term)} <button id="rSay" style="padding:0 6px;background:none">🔊</button></div>
-    ${c.kind !== 'phrase' ? `<div class="ctx">${hl(c.ctx, c.term)}</div>` : ''}
+    <div class="card"><div class="front" id="rFront">${cloze ? '✍️ Complete a frase' : frente()}</div>
+    ${c.kind !== 'phrase' && c.ctx ? `<div class="ctx" id="rCtx">${cloze ? esc(c.ctx).replace(re, m => `<span class="gblank">${esc(m[0])}${'_'.repeat(Math.max(3, m.length - 1))}</span>`) : frase()}</div>` : ''}
     <div class="back" id="rBack" hidden></div></div>
     <div class="bar"><button class="primary" id="rShow" style="flex:1">Mostrar resposta</button></div>
     <div class="grades" id="rGrades" hidden>
       <button data-g="0" style="background:#e5533d;color:#fff">Errei</button><button data-g="1">Difícil</button>
       <button data-g="2" style="background:var(--ok);color:#fff">Bom</button><button data-g="3" style="background:#3d8be5;color:#fff">Fácil</button></div>`;
-  $('rSay').onclick = () => sayOrRead(c.term, c.kind);
+  const liga = () => { if ($('rSay')) $('rSay').onclick = () => sayOrRead(c.term, c.kind); if ($('rSayCtx')) $('rSayCtx').onclick = () => sayOrRead(c.ctx, 'phrase'); };
+  liga();
   if (!c.meaning && c.kind === 'word') c.meaning = doGlossario(c.term);
   let semNet = '';
   const busca = Promise.all([
@@ -447,6 +453,7 @@ function renderReview() {
   const verso = () => { if ($('rBack')) $('rBack').innerHTML = `<div style="font-size:1.15rem">${esc(c.meaning || semNet || '…')}</div>${c.kind !== 'phrase' ? `<div class="muted" style="margin-top:8px">${esc(c.ctxTr || '…')}</div>` : ''}${c.src ? `<div class="muted" style="margin-top:8px;font-size:.8rem">de: ${esc(c.src)}</div>` : ''}`; };
   $('rShow').onclick = () => {
     $('rShow').hidden = true; $('rGrades').hidden = false; $('rBack').hidden = false;
+    if (cloze) { $('rFront').innerHTML = frente(); $('rCtx').innerHTML = frase(); liga(); }
     verso(); busca.then(() => { if (dueCards()[0] === c) verso(); });
   };
   $('rGrades').onclick = e => {

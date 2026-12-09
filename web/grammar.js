@@ -26,7 +26,7 @@ $('gList').onclick = e => {
 
 function openGram(id) {
   gl = GRAMMAR.find(l => l.id === id); gi = 0;
-  $('gList').hidden = true; $('gPlayer').hidden = false;
+  $('gList').hidden = true; $('gPlayer').hidden = false; $('gTexto').hidden = true;
   $('gTitle').textContent = gl.title;
   $('gDots').innerHTML = gl.steps.map((_, i) => `<i data-i="${i}"></i>`).join('');
   runStep(0);
@@ -161,6 +161,8 @@ function next() {
   if (gi + 1 < gl.steps.length) return runStep(gi + 1);
   st.done['g:' + gl.id] = Date.now(); save();
   gOn = false; $('gPlay').textContent = '↺';
+  window.regraFeita?.(gl.id); // entra na repetição espaçada das regras
+  window.gramExemplos?.(gl.id); // a regra usada no texto do dia
   window.guiaFeito?.('gram', gl.id); // estudo guiado: entrega a próxima matéria
 }
 function bindQuiz(s) {

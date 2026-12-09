@@ -87,40 +87,211 @@ function pular(k) {
   if (prox) return proximo('Tudo bem, fica para depois', prox[0], null, 'Eu te lembro de voltar nessa matéria antes do fim do dia.');
   proximo('Tudo bem, fica para mais tarde', null, null, null, true);
 }
+// O dia gira em torno do texto: a aula de gramática é a que tem exemplos nele, a conversa é sobre ele,
+// as palavras dele entram na revisão de amanhã e a fluência repete o texto de ontem (já conhecido).
+// Padrão de cada aula, testado frase a frase do texto; o assert no fim confere com os exemplos da própria aula.
+const PART = 'been|done|gone|seen|made|taken|had|got|known|written|found|become|left|told|given|heard|met|lost|forgotten|grown|\\w+ed';
+// adjetivos em -ed que não são voz passiva ("was tired")
+const ADJ = 'tired|confused|embarrassed|excited|interested|bored|surprised|worried|scared|frightened|pleased|disappointed|relieved|amazed|annoyed|exhausted|shocked|ashamed|satisfied|married|retired|stressed|delighted|determined|convinced|terrified|impressed|amused|upset|used';
+const GPAD = {
+  'to-be': /\b(am|is|are)\b/i, 'to-be-not-questions': /\b(am|is|are) not\b|\b(isn't|aren't)\b|^(is|are|am) \w+/i,
+  articles: /\b(a|an|the) \w+/i, 'plurals-this-that': /\b(this|that|these|those)\b/i,
+  'present-simple-vs-continuous': /\b(am|is|are|'m|'re|'s) \w+ing\b/i, 'do-does': /\b(do|does|don't|doesn't)\b/i,
+  'there-is-are': /\bthere (is|are|was|were)\b|\bthere's\b/i, can: /\b(can|can't|cannot)\b/i,
+  possessives: /\b(my|your|his|its|our|their)\b|\b[A-Z]\w+'s\b/, 'in-on-under': /\b(under|next to|behind|between|in front of|on the|in the)\b/i,
+  'was-were': /\b(was|were|wasn't|weren't)\b/i, 'past-regular': /\b\w{3,}ed\b/i,
+  'past-irregular': /\b(went|came|saw|took|made|got|had|said|told|gave|found|thought|knew|left|felt|bought|brought|ran|began|wrote|spoke|ate|drank|met|sat|stood|sent|kept|lost|paid|heard)\b/i,
+  did: /\b(did|didn't)\b/i, 'going-to': /\bgoing to \w+/i, will: /\b(will|won't)\b|\w'll\b/i,
+  comparatives: /\b\w+er than\b|\bmore \w+ than\b|\b(better|worse|less) than\b|\bthe (best|worst|most \w+|(\w+i|larg|small|old|young|tall|short|long|high|low|fast|slow|cheap|clos|near|great|strong|hard|kind|quick|loud|nic|saf|lat|bigg|hott)est)\b/i,
+  'much-many-some-any': /\b(much|many|some|any|a lot of)\b/i,
+  'in-on-at-time': /\b(at (\d|night|noon|midnight|the weekend)|on (monday|tuesday|wednesday|thursday|friday|saturday|sunday|\w+day)|in (january|february|march|april|june|july|august|september|october|november|december|the morning|the afternoon|the evening|\d{4}|summer|winter))\b/i,
+  frequency: /\b(always|usually|often|sometimes|rarely|never|every (day|week|morning|night))\b/i,
+  'present-perfect': new RegExp(`(\\b(have|has|haven't|hasn't)|'ve) (never |already |just |ever |not )?(${PART})\\b`, 'i'),
+  'perfect-vs-past': new RegExp(`(\\b(have|has|haven't|hasn't)|'ve) (never |already |just |ever )?(${PART})\\b|\\bago\\b`, 'i'),
+  'for-since-just-already-yet': /\b(since|already|yet|just)\b|\bfor (\w+ )?(years|months|weeks|days|hours|minutes|a long time|ages)\b/i,
+  'past-continuous': /\b(was|were) \w+ing\b/i,
+  'first-conditional': /\bif\b[^.]*(\b(will|won't)\b|\w'll\b)|\b(will|won't)\b[^.]*\bif\b/i,
+  'second-conditional': /\bif\b[^.]*\b(would|wouldn't|could)\b|\b(would|wouldn't)\b[^.]*\bif\b|\bif (i|he|she|it) were\b/i,
+  'must-have-to-should': /\b(must|mustn't|should|shouldn't|have to|has to|had to)\b/i,
+  'gerund-infinitive': /\b(enjoy|stop|finish|mind|avoid|keep|want|decide|hope|need|plan|try|like|love|hate|start|begin|agree|refuse|learn|forget|remember)(s|ed|ped|d)? (to \w+|\w+ing)\b/i,
+  'relative-clauses': /\b(?!(of|wonder|wondered|know|knew|ask|asked|remember|about|see|tell|told|decide|understand|matter)\b)\w+,? (who|which|whose) \w+|\b(place|city|town|house|room|street|country|village|area|office|school|restaurant|hotel|world|building|day|moment) where\b/i,
+  'passive-voice': new RegExp(`\\b(is|are|was|were|be|been|being) (?!(${ADJ})\\b)(${PART}|built|sold|paid|held|kept|bought|caught|taught|spoken|chosen|stolen)\\b`, 'i'),
+  'present-perfect-continuous': /(\b(have|has)|'ve|'s) been \w+ing\b/i,
+  'past-perfect': new RegExp(`(\\bhad|'d) (never |already |just |not )?(${PART})\\b`, 'i'),
+  'third-conditional': /\b(would|could|might)(n't)? have \w+/i,
+  'reported-speech': /\b(said|told \w+|asked( \w+)?|explained|admitted|promised|replied|answered)( to \w+)? (that|if|whether)\b/i,
+  deduction: /\b(must|might|may|could|can't|couldn't) (be|have been|have \w+ed)\b/i, 'used-to': /\bused to \w+|\bwould always\b/i,
+  wish: /\b(wish|wishes|wished|if only)\b/i,
+  'phrasal-verbs': /\b(get|gets|got|give|gave|take|took|turn|turned|look|looked|come|came|go|went|put|set|pick|picked|find|found|run|ran|bring|brought|carry|carried|figure|figured|work|worked|break|broke|make|made|wake|woke|show|showed|grow|grew|give|calm|sort|fill|filled|hang|hung|throw|threw)( \w+)? (up|out|off|down|back|over|away|around)\b/i,
+  'mixed-conditionals': /\bif\b[^.]*\b(had|hadn't|were|weren't|was)\b[^.]*\b(would|wouldn't)\b|\b(would|wouldn't)\b[^.]*\bif\b[^.]*\b(had|hadn't)\b/i,
+  inversion: /^(never|rarely|seldom|not only|not until|hardly|scarcely|no sooner|only (when|after|then|by|once|if)|little|under no|at no time|so \w+)\b[^.]*?\b(did|had|have|has|was|were|is|are|do|does|could|would|will|can|should)\b|^(had|were|should) (i|we|he|she|they|you|it)\b/i,
+  'cleft-sentences': /^(it (was|is|wasn't|isn't)|it's) (not )?(\S+ ){1,4}(that|who) |^(what|all) [^.]*\b(is|was)\b/i,
+  'future-continuous-perfect': /\bwill (be \w+ing|have \w+|not have \w+)\b|\w'll (be \w+ing|have \w+)\b/i,
+  'advanced-passive': /\b(is|was|are|were) (said|thought|believed|known|expected|reported|considered|supposed|rumoured|rumored) to\b|\b(have|has|had|get|got|getting|having) (\w+ )?(\w+ )?(cut|done|fixed|repaired|painted|cleaned|delivered|checked|stolen|taken)\b|\b(being|been) \w+ed\b/i,
+  'participle-clauses': /^(\w+ing|having \w+|(\w+ed|given|seen|written|known|left|born|built) (by|in|with|at|from))\b[^,]*,|, \w+ing\b/i,
+  subjunctive: /\b(insist|suggest|recommend|demand|request|propose|ask|require)(ed|s)? that\b|\b(essential|important|vital|crucial|necessary) that\b|\bif (i|he|she|it) were\b|\bbe it\b|\bcome what may\b|\bso be it\b/i,
+  'ellipsis-substitution': /\b(so|neither|nor) (do|does|did|am|is|was|have|has|had|can|could|would|will) \w+|\b(think|hope|guess|suppose|afraid) (so|not)\b|\b(i|you|we|they|he|she|it) (did|do|does|was|were|have|had|can|could|would|will)(n't| not)?[.!]?$/i,
+  hedging: /\b(perhaps|arguably|seems?|seemed|appears?|appeared|apparently|tend to|tends to|likely|somewhat|to some extent|presumably|possibly|might|may well|suggests?)\b/i,
+  'emphasis-discourse': /\b(indeed|nevertheless|nonetheless|moreover|furthermore|however|in fact|after all|what's more|on the other hand|above all|the thing is|as a matter of fact|admittedly|even so)\b|\b(do|does|did) (\w+ )?(want|know|care|like|need|love|believe|think|hope|make|try|matter)\b/i,
+  'cal-days': /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|today|tomorrow|yesterday)\b/i,
+  'cal-months': /\b(january|february|march|april|june|july|august|september|october|november|december|spring|summer|autumn|fall|winter)\b|\bMay\b/i,
+  'cal-day-parts': /\b(morning|afternoon|evening|night|noon|midnight|tonight)\b/i,
+  'num-0-20': /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b|\b(1?\d|20)\b/i,
+  'num-tens': /\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b|\b[2-9]\d\b/i,
+  'num-big': /\b(hundred|thousand|million|billion)\b|\b\d{3,}\b|\b\d{1,3}(,\d{3})+\b/i,
+  'num-ordinals': /\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(st|nd|rd|th))\b/i,
+  'num-time-money': /\b\d{1,2}(:\d\d)?\s*(am|pm|a\.m\.|p\.m\.|o'clock)|\$\d|\b(dollars?|cents?|reais|real|euros?|pounds?|o'clock|half past|quarter (past|to))\b/i,
+};
+const frasesDe = t => t ? t.text.split(/\n+/).flatMap(sentences).map(s => s.trim()).filter(Boolean) : [];
+const exemplos = (gid, t) => GPAD[gid] ? frasesDe(t).filter(s => GPAD[gid].test(s)) : [];
+for (const l of GRAMMAR) console.assert(GPAD[l.id] && l.steps.some(s => s.en && GPAD[l.id].test(s.en)), 'padrão da aula ' + l.id);
+// Primeiros passos ainda não terminados no A1: o passo "Ler" vira a próxima lição (texto ainda é difícil demais)
+const passoNovo = () => nivelDe() === 'A1' && typeof PASSOS !== 'undefined' ? PASSOS.find(L => !PS().stars[L.id]) : null;
+// Conversa do dia: o Doxie conversa sobre o texto que a pessoa leu, reusando as palavras dele
+function temaTexto(a) {
+  const t = a.texto && findText(a.texto); if (!t) return;
+  TEMAS.texto = ['Sobre o texto de hoje', `The learner has just read the story "${t.title}" in the app. The story: """${t.text}"""
+Talk with them about it: ask what happened, what they think about the people and their choices, and connect it to the learner's own life.
+Naturally reuse some words from the story: ${Object.keys(t.vocab || {}).join(', ')}. Do not retell the story; let the learner tell it.`];
+}
+
 // Matérias do dia: o Doxie escolhe uma vez por dia (e de novo se o nível mudar), para a pessoa não ter que decidir.
 const nivelDe = () => LEVELS.includes(st.level) ? st.level : 'B1'; // PDF importado: usa B1 para aulas e conversa
 const diaN = () => Math.floor(Date.parse(dia()) / 864e5);
 function agenda() {
   const nv = nivelDe(), a = st.agenda;
-  if (a?.dia === dia() && a.nivel === nv) return a;
+  if (a?.dia === dia() && a.nivel === nv) return temaTexto(a), a;
   const lv = LIB[nv] || [], ult = st.last && lv.find(t => t.id === st.last);
-  const texto = (ult && !st.done[ult.id] ? ult : lv.find(t => !st.done[t.id])) || lv[diaN() % (lv.length || 1)];
-  const aulas = GRAMMAR.filter(l => l.level === nv), nova = aulas.find(l => !st.done['g:' + l.id]);
-  const temas = Object.keys(TEMAS).filter(k => k !== 'livre');
+  // texto e aula escolhidos juntos: o texto que estava lendo (ou um dos 4 próximos não lidos) e, entre as 3 próximas
+  // aulas da trilha, o par com mais exemplos da regra no texto (empate: a aula e o texto que vêm antes)
+  const aulas = GRAMMAR.filter(l => l.level === nv), pend = aulas.filter(l => !st.done['g:' + l.id]);
+  // o "texto da aula" (escrito para aquela regra, campo aula) ganha de qualquer texto da Biblioteca
+  const prox = pend.slice(0, 3), daAula = lv.filter(t => !st.done[t.id] && prox.some(l => l.id === t.aula));
+  const textos = ult && !st.done[ult.id] ? [ult] : [...lv.filter(t => !st.done[t.id] && !t.aula).slice(0, 4), ...daAula];
+  let par = [textos[0], pend[0], -1];
+  for (const l of prox) for (const t of textos) { const n = t.aula === l.id ? 4 : Math.min(3, exemplos(l.id, t).length); if (n > par[2]) par = [t, l, n]; }
+  let texto = par[0] || lv[diaN() % (lv.length || 1)], nova = par[1];
+  const temas = Object.keys(TEMAS).filter(k => k !== 'livre' && k !== 'texto');
   // aulas que a avaliação mandou revisar vêm primeiro, uma por dia
   const rev = aulas.find(l => l.id === st.revisarAulas?.[0]); if (rev) st.revisarAulas.shift();
-  st.agenda = { dia: dia(), nivel: nv, texto: texto?.id, gram: (rev || nova || aulas[diaN() % (aulas.length || 1)])?.id, revisaAula: !!rev || !nova, tema: temas[diaN() % temas.length] };
-  save(); return st.agenda;
+  if (a && a.dia !== dia() && Object.keys(a.feito || {}).length) st.diasEstudo = (st.diasEstudo || 0) + 1;
+  // a cada 4 dias de estudo: dia de revisão com a regra que a pessoa errou na revisão, ou a que está para voltar
+  const vistas = aulas.filter(l => st.gsr?.[l.id]).sort((x, y) => st.gsr[x.id].due - st.gsr[y.id].due);
+  const errada = aulas.find(l => st.gsrRever?.includes(l.id));
+  const diaRev = (st.diasEstudo || 0) % 4 === 3 && (errada || vistas[0]);
+  if (diaRev && !rev && errada) st.gsrRever = st.gsrRever.filter(id => id !== errada.id);
+  // dia de revisão (pedida pela avaliação, ou trilha do nível já feita): um texto ainda não lido da mesma regra,
+  // para revisar o conteúdo sem repetir a história
+  const revisa = rev || diaRev || (!pend.length && aulas[diaN() % (aulas.length || 1)]);
+  if (revisa && !(ult && !st.done[ult.id])) {
+    const naoLidos = lv.filter(t => !st.done[t.id]);
+    texto = naoLidos.find(t => t.aula === revisa.id) || naoLidos.slice(0, 8).reduce((m, t) => exemplos(revisa.id, t).length > exemplos(revisa.id, m || t).length ? t : m, naoLidos[0]) || texto;
+    nova = null;
+  }
+  // fluência: o texto do dia anterior, se a pessoa leu (mesmo nível); senão, continua o que já era
+  const flu = a && a.dia !== dia() && a.nivel === nv && st.done[a.texto] ? a.texto : a?.nivel === nv ? a.flu : null;
+  st.agenda = { dia: dia(), nivel: nv, texto: texto?.id, gram: (revisa || nova || aulas[diaN() % (aulas.length || 1)])?.id, revisaAula: !!revisa || !nova,
+    tema: texto ? 'texto' : temas[diaN() % temas.length], flu, passo: passoNovo()?.id };
+  temaTexto(st.agenda); save(); return st.agenda;
 }
 // O que estudar em cada passo hoje, em palavras
 function materia(k) {
-  const a = agenda(), t = a.texto && findText(a.texto), g = GRAMMAR.find(l => l.id === a.gram), n = dueCards().length;
-  const aula = g ? `${a.revisaAula ? 'revisar a aula' : 'aula'} “${g.title}”` : '';
+  const a = agenda(), t = a.texto && findText(a.texto), g = GRAMMAR.find(l => l.id === a.gram), n = dueCards().length, nr = regrasDevidas().length;
+  const ex = g && exemplos(g.id, t).length, f = findText(a.flu) || t, pn = a.passo && PASSOS.find(L => L.id === a.passo);
+  const aula = g ? `${a.revisaAula ? 'revisar a aula' : 'aula'} “${g.title}”${ex ? ', com exemplos do texto de hoje' : ''}` : '';
   return {
-    foco: n ? `Revisar ${n} palavra${n > 1 ? 's' : ''}${aula ? ' e depois ' + aula : ''}` : aula ? aula[0].toUpperCase() + aula.slice(1) : 'Revisar o vocabulário',
-    ler: t ? `Texto “${t.title}”${st.done[t.id] ? ' (reler)' : ''}` : 'Um texto da Biblioteca',
+    foco: n || nr ? `Revisar ${[nr && `${nr} regra${nr > 1 ? 's' : ''}`, n && `${n} palavra${n > 1 ? 's' : ''}`].filter(Boolean).join(' e ')}${aula ? ' e depois ' + aula : ''}` : aula ? aula[0].toUpperCase() + aula.slice(1) : 'Revisar o vocabulário',
+    ler: pn ? `Primeiros passos: lição “${pn.title}”` : t ? `Texto “${t.title}”${st.done[t.id] ? ' (reler)' : ''}. As palavras novas dele entram na sua revisão de amanhã` : 'Um texto da Biblioteca',
     ouvir: t ? `Ouvir a narração de “${t.title}” do começo ao fim${window.desktop ? '. Depois, se quiser, um vídeo na aba Legendas' : ''}` : 'Ouvir a narração de um texto',
-    falar: `Conversa: ${TEMAS[a.tema][0]}`,
-    fluencia: t ? `Repetir frases do texto “${t.title}”` : 'Repetir frases do seu nível',
+    falar: a.tema === 'texto' && t ? `Conversar com o Doxie sobre “${t.title}”` : `Conversa: ${TEMAS[a.tema][0]}`,
+    fluencia: f ? `Repetir frases de “${f.title}”${f !== t ? ', o texto de ontem' : ''}` : 'Repetir frases do seu nível',
   }[k];
+}
+// Palavras do texto lido entram sozinhas na revisão, para amanhã (sem a pessoa ter que salvar uma a uma)
+function vocabParaRevisao(id) {
+  const t = findText(id); if (!t?.vocab || !guiaOn()) return;
+  const amanha = new Date(); amanha.setHours(24, 0, 0, 0);
+  const fr = frasesDe(t), tem = new Set(st.cards.map(c => c.term.toLowerCase()));
+  for (const [term, meaning] of Object.entries(t.vocab)) {
+    if (tem.has(term.toLowerCase())) continue;
+    const re = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+    st.cards.push({ id: Date.now() + Math.random(), term, ctx: fr.find(s => re.test(s)) || '', kind: 'word', meaning, ctxTr: '', src: t.title, due: +amanha, ivl: 0, ease: 2.5, reps: 0 });
+  }
+  updateDue(); save();
+}
+// Fim de uma aula de gramática: frases do texto de hoje que usam a regra
+window.gramExemplos = gid => {
+  const el = $('gTexto'), a = agenda(), t = a.texto && findText(a.texto), ex = exemplos(gid, t).slice(0, 3); if (!el) return;
+  el.hidden = !ex.length; if (!ex.length) return;
+  const re = new RegExp(GPAD[gid].source, 'gi'), marca = s => esc(s.replace(re, m => '\u0001' + m + '\u0002')).replace(/\u0001/g, '<b>').replace(/\u0002/g, '</b>');
+  el.innerHTML = `<h3>📖 No texto de hoje, “${esc(t.title)}”</h3>${ex.map(s => `<p>${marca(s)}</p>`).join('')}<small class="muted">Repare na regra que você acabou de ver, usada numa história de verdade.</small>`;
+};
+// Repetição espaçada das regras: cada aula feita volta em 2, 5, 12 e 30 dias, com 2 perguntas rápidas antes das palavras.
+// Errou: a regra volta amanhã (do zero) e a aula inteira entra no próximo dia de revisão.
+const GSR = [2, 5, 12, 30];
+const meiaNoite = d => { const x = new Date(); x.setHours(24 * d, 0, 0, 0); return +x; };
+const quizDe = id => (GRAMMAR.find(l => l.id === id)?.steps || []).map(s => s.show).filter(s => s?.k === 'quiz' && Array.isArray(s.opts) && typeof s.ok === 'number');
+window.regraFeita = id => { st.gsr ||= {}; if (!st.gsr[id] && quizDe(id).length) { st.gsr[id] = { n: 0, due: meiaNoite(GSR[0]), erros: 0 }; save(); } };
+const regrasDevidas = () => Object.entries(st.gsr || {}).filter(([, r]) => r.n < GSR.length && r.due <= Date.now()).map(([id]) => id);
+const pendRev = () => dueCards().length + regrasDevidas().length;
+function proxGsr(r, ok) {
+  if (ok) { r.n++; r.due = meiaNoite(GSR[r.n] || 0); } else { r.n = 0; r.erros = (r.erros || 0) + 1; r.due = meiaNoite(1); }
+  return r;
+}
+function regraRevisada(id, ok) {
+  proxGsr(st.gsr[id], ok);
+  if (!ok) { st.gsrRever ||= []; if (!st.gsrRever.includes(id)) st.gsrRever.push(id); }
+  save();
+}
+for (const k of Object.keys(st.done)) if (k.startsWith('g:')) regraFeita(k.slice(2)); // aulas feitas antes disto também entram
+{ const r = proxGsr({ n: 0, erros: 0 }, true); console.assert(r.n === 1 && r.due === meiaNoite(5), 'gsr acerto');
+  proxGsr(r, false); console.assert(r.n === 0 && r.erros === 1 && r.due === meiaNoite(1), 'gsr erro'); }
+// a revisão mostra primeiro as regras devidas (perguntas das próprias aulas), depois os cartões de palavras
+let RG = null;
+const _renderReview = renderReview;
+renderReview = function () {
+  const id = RG?.id || regrasDevidas()[0]; if (!id) return _renderReview();
+  if (!RG) { const qs = quizDe(id), n = st.gsr[id].n; RG = { id, qs: [...new Set([qs[n % qs.length], qs[(n + 1) % qs.length]])], i: 0, certas: 0, resp: null }; }
+  const g = GRAMMAR.find(l => l.id === id), q = RG.qs[RG.i], r = RG.resp, ultima = RG.i === RG.qs.length - 1, nw = dueCards().length;
+  const fim = r != null && ultima, todas = RG.certas === RG.qs.length;
+  $('reviewBox').innerHTML = `<p class="muted">Revisão da regra <b>${esc(g.title)}</b>: pergunta ${RG.i + 1} de ${RG.qs.length}${nw ? `. Depois, ${nw} palavra${nw > 1 ? 's' : ''}` : ''}</p>
+    <div class="card"><div class="front">${q.emoji || '❓'} ${tirarMarca(q.q)}</div>
+    <div class="gpopts rgopts">${q.opts.map((o, k) => `<button data-rg="${k}" ${r != null ? 'disabled' : ''} class="${r != null && k === q.ok ? 'certa' : r === k ? 'errada' : ''}">${tirarMarca(o)}</button>`).join('')}</div>
+    ${r == null ? '' : `<p>${r === q.ok ? '✓ Certo!' : '✗ A resposta certa é: <b>' + tirarMarca(q.opts[q.ok]) + '</b>'}</p>
+      ${fim ? `<p class="muted">${todas ? `Regra firme! Ela volta ${GSR[st.gsr[id].n + 1] ? 'daqui a ' + GSR[st.gsr[id].n + 1] + ' dias' : 'só se você errar na avaliação'}.` : 'Essa regra volta amanhã, e a aula entra no próximo dia de revisão, com um texto novo.'}</p>` : ''}
+      <div class="bar">${fim && !todas ? `<button data-rgaula="1">📘 Rever a aula agora</button>` : ''}<button class="primary" data-rgprox="1" style="flex:1">${fim ? 'Continuar' : 'Próxima'}</button></div>`}</div>`;
+  $('reviewBox').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.rg != null && RG.resp == null) { RG.resp = +b.dataset.rg; const ok = RG.resp === q.ok; if (ok) RG.certas++; beep(ok); reage(ok); return renderReview(); }
+    if (!b.dataset.rgprox && !b.dataset.rgaula) return;
+    if (!fim) { RG.i++; RG.resp = null; return renderReview(); }
+    regraRevisada(id, todas); RG = null; $('reviewBox').onclick = null; ponto('revisao');
+    if (b.dataset.rgaula) { st.glevel = g.level; show('vGram'); return openGram(id); }
+    renderReview();
+  };
+};
+// Caminho do nível: todas as aulas em ordem, com o que já foi feito, o de hoje, quando cada regra volta e os textos lidos
+function caminho() {
+  const nv = nivelDe(), a = agenda(), aulas = GRAMMAR.filter(l => l.level === nv); if (!aulas.length) return '';
+  const falta = 3 - (st.diasEstudo || 0) % 4;
+  return `<div class="gcaminho"><h3>Seu caminho no ${nv}</h3>
+    <p class="muted">Cada dia uma aula nova, com um texto feito para ela. A cada 4 dias de estudo, um dia de revisão: uma regra que já viu volta, com outro texto. ${falta ? `Próximo dia de revisão: daqui a ${falta} dia${falta > 1 ? 's' : ''} de estudo.` : '<b>Hoje é dia de revisão.</b>'}</p>
+    <ol>${aulas.map(l => {
+      const r = st.gsr?.[l.id], feita = st.done['g:' + l.id], hoje = l.id === a.gram, firme = r && r.n >= GSR.length;
+      const tx = (LIB[nv] || []).filter(t => t.aula === l.id), lidos = tx.filter(t => st.done[t.id]).length;
+      const info = hoje ? (a.revisaAula ? 'revisão hoje' : 'hoje') : firme ? 'fixada' : r ? `revisão ${when(r.due)}` : feita ? 'feita' : '';
+      return `<li class="${hoje ? 'hoje' : firme ? 'firme' : feita ? 'feita' : ''}"><span class="gcb" aria-hidden="true">${hoje ? '●' : firme ? '★' : feita ? '✓' : ''}</span>
+        <span>${esc(l.title)}${r?.erros && !firme ? ' <small class="gcerro">a reforçar</small>' : ''}</span><small>${info}${tx.length ? ` · 📖 ${lidos}/${tx.length}` : ''}</small></li>`;
+    }).join('')}</ol></div>`;
 }
 function irPasso(k, refazer) {
   const a = agenda(), t = a.texto && findText(a.texto);
-  if (k === 'foco') { if (dueCards().length && !refazer) return show('vReview'); st.glevel = a.nivel; show('vGram'); return a.gram && openGram(a.gram); }
+  if (k === 'foco') { if (pendRev() && !refazer) return show('vReview'); st.glevel = a.nivel; show('vGram'); return a.gram && openGram(a.gram); }
+  if (k === 'ler' && a.passo && (refazer || !PS().stars[a.passo])) { show('vStart'); return startLesson(a.passo); }
   if (k === 'ler') { if (!t) return show('vLib'); if (refazer) st.page[t.id] = 0; return openText(t.id); }
   if (k === 'ouvir') { if (!t) return show('vLib'); st.page[t.id] = 0; openText(t.id); $('play').click(); ouvirTudo = true; return; } // narração do texto inteiro, sozinha
   if (k === 'falar' && CV.tema !== a.tema) { CV.tema = a.tema; CV.hist = []; }
-  if (k === 'fluencia' && SH.texto !== a.texto) { SH.texto = a.texto; SH.s = null; }
+  if (k === 'fluencia' && SH.texto !== (a.flu || a.texto)) { SH.texto = a.flu || a.texto; SH.s = null; }
   falarModo = k === 'fluencia' ? 'shadow' : 'conversa'; show('vFalar');
 }
 function comecaGuiado() { st.guia = true; st.guiaDia = dia(); save(); const i = passoAtual(); if (i >= 0) irPasso(ORDEM[i][0]); renderBanner(); }
@@ -131,11 +302,13 @@ const META_CONTA = { fala: 6, frase: 5 }; // respostas na conversa e frases bem 
 const FEITO_MSG = { foco: 'Memória aquecida', ler: 'Texto lido', ouvir: 'Narração ouvida', falar: 'Conversa feita', fluencia: 'Frases repetidas' };
 function guiaFeito(x, id) {
   const a = agenda(), antes = passoAtual(); a.feito ||= {}; a.conta ||= {};
-  if (x === 'revisao' && !dueCards().length) a.feito.revisao = true;
+  if (x === 'revisao' && !pendRev()) a.feito.revisao = true;
   if (x === 'gram' && (id === a.gram || antes === 0)) a.feito.gram = true;
   if ((x === 'ler' || x === 'ouvir') && (!id || id === a.texto)) a.feito[x] = true;
+  if (x === 'ler' && id) vocabParaRevisao(id);
+  if (x === 'licao' && a.passo) a.feito.ler = true; // iniciante: a lição dos Primeiros passos é a leitura do dia
   if (META_CONTA[x] && (a.conta[x] = (a.conta[x] || 0) + 1) >= META_CONTA[x]) a.feito[x === 'fala' ? 'falar' : 'fluencia'] = true;
-  if ((a.feito.revisao || !dueCards().length) && (a.feito.gram || !a.gram)) a.feito.foco = true;
+  if ((a.feito.revisao || !pendRev()) && (a.feito.gram || !a.gram)) a.feito.foco = true;
   save(); renderBanner();
   if (!guiaHoje()) return;
   const g = GRAMMAR.find(l => l.id === a.gram);
@@ -181,7 +354,7 @@ function proximo(titulo, k, mat, nota) {
   el.onkeydown = e => { if (e.key === 'Escape') el.hidden = true; };
 }
 // pontos do Doxie que também fecham matérias: cada cartão revisado e cada fala/frase
-const _ponto = ponto; ponto = t => { _ponto(t); if (t === 'revisao') guiaFeito('revisao'); if (t === 'fala') guiaFeito(falarModo === 'shadow' ? 'frase' : 'fala'); };
+const _ponto = ponto; ponto = t => { _ponto(t); if (t === 'revisao') guiaFeito('revisao'); if (t === 'licao') guiaFeito('licao'); if (t === 'fala') guiaFeito(falarModo === 'shadow' ? 'frase' : 'fala'); };
 
 // Barra do estudo guiado (todas as telas menos o Guia): passo atual, tempo e o botão para o próximo
 let passoVisto = null;
@@ -231,9 +404,10 @@ function renderPlano() {
     ${lembApi ? `<label class="gptoggle"><input type="checkbox" id="gLemb" ${st.lemb?.on ? 'checked' : ''}> Me lembrar todo dia às <input type="time" id="gHora" value="${st.lemb?.hora || '19:00'}"> se eu ainda não tiver estudado</label>` : ''}
     ${guiaOn() ? `<button class="primary gpgo" data-gb2="go">${atual < 0 ? 'Plano de hoje completo ✓ Estudar mais' : feito ? 'Continuar o estudo guiado' : 'Começar o estudo guiado'}</button>` : ''}
     ${ORDEM.map(([k, nome, porque], n) => { const t = TIPOS[k], f = minHoje(k), m = p[k], ok = passoFeito(k);
-      return `<div class="gpitem${ok ? ' ok' : ''}${guiaOn() && n === atual ? ' agora' : ''}"><div><b>${guiaOn() ? (n + 1) + '. ' : ''}${nome}</b> <small>${t.termo}</small>${guiaOn() ? `<p class="gpmat">📌 Hoje: ${esc(materia(k))}</p>` : ''}<p>${ok ? 'Feito hoje. Mais tempo aqui também conta.' : guiaOn() && pulado(k) ? '⏸ Você deixou para depois. Ainda dá tempo hoje.' : guiaOn() ? porque : t.dica}</p></div>
+      return `<div class="gpitem${ok ? ' ok' : ''}${guiaOn() && n === atual ? ' agora' : ''}"><div><b>${guiaOn() ? (n + 1) + '. ' : ''}${nome}</b> <small>${t.termo}</small>${guiaOn() ? `<p class="gpmat">📌 Hoje: ${esc(materia(k))}</p>` : ''}${guiaOn() && typeof reforco === 'function' && reforco(k) ? `<p class="gpref">🎯 Reforço: ${reforco(k)}</p>` : ''}<p>${ok ? 'Feito hoje. Mais tempo aqui também conta.' : guiaOn() && pulado(k) ? '⏸ Você deixou para depois. Ainda dá tempo hoje.' : guiaOn() ? porque : t.dica}</p></div>
         <div class="gpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${m}" aria-valuenow="${ok ? m : Math.min(f, m)}" aria-label="${nome}"><i style="width:${ok ? 100 : Math.min(100, f / m * 100)}%"></i></div>
         <span class="gpmin">${ok ? `✓ feito <small>${f} min</small>` : `${Math.min(f, 999)}/${m} min`}</span><button class="gir" data-passo="${k}" ${ok ? 'data-refazer="1" title="Fazer de novo a matéria de hoje"' : ''}>${ok ? '↺ Refazer' : 'Fazer agora'}</button></div>`; }).join('')}
+    ${guiaOn() ? caminho() : ''}
     ${typeof cartaoNivel === 'function' ? cartaoNivel() : ''}
     <p class="muted">O app mede o tempo sozinho enquanto você usa cada parte. Total estudado no Doxie: <b>${horasTotal().toFixed(1).replace('.', ',')} h</b>.</p>`;
 }
