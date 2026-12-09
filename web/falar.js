@@ -172,7 +172,7 @@ async function falaAI(t, fim, marca = () => {}) {
   const vez = falaAI.n = (falaAI.n || 0) + 1; // uma fala nova cancela a anterior
   const frases = sentences(t).map(s => s.trim()); if (!frases.length) frases.push(t);
   const voz = s => { const t0 = Date.now(); // demorou mais de 10 s (servidor da Microsoft): essa frase vai na voz do sistema
-    return Promise.race([window.desktop?.voz?.(s).catch(() => null), new Promise(ok => setTimeout(ok, 10000, null))])
+    return Promise.race([window.desktop?.voz?.(s, 'doxie').catch(() => null), new Promise(ok => setTimeout(ok, 10000, null))])
       .then(m => (console.warn(m ? `Voz natural ${Date.now() - t0} ms` : 'Voz natural falhou: voz do sistema'), m)); };
   const audios = window.desktop?.voz ? frases.map(voz) : []; // todas as frases já começam a ser geradas, em paralelo
   for (let i = 0; i < frases.length; i++) {
@@ -180,7 +180,7 @@ async function falaAI(t, fim, marca = () => {}) {
     if (vez !== falaAI.n) return;
     const url = mp3 ? URL.createObjectURL(new Blob([mp3], { type: 'audio/mpeg' })) : '';
     marca(i);
-    await new Promise(ok => play(url, frases[i], ok));
+    await new Promise(ok => play(url, frases[i], ok, null, 'm'));
     if (url) URL.revokeObjectURL(url);
     if (vez !== falaAI.n) return;
   }
@@ -244,11 +244,11 @@ window.micSolta = micSolta;
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', micSolta));
 function cvRender() {
   $('fLog').innerHTML = CV.hist.map((m, i) => m.role === 'model'
-    ? `<div class="fmsg ai" data-m="${i}"><img src="${DX('lendo')}" alt=""><div><p>${frasesHtml(m.text)}</p><small hidden>${esc(m.pt)}</small>
+    ? `<div class="fmsg ai" data-m="${i}"><img src="${DX('falando')}" alt=""><div><p>${frasesHtml(m.text)}</p><small hidden>${esc(m.pt)}</small>
         <span><button data-say="${i}" aria-label="Ouvir">🔊</button><button data-pt="${i}">PT</button></span></div></div>`
     : `<div class="fmsg eu"><div><p><span class="s" data-src="${CV_SRC}">${wordsHtml(m.text)}</span></p>${m.fix ? `<p class="ffix">✓ ${esc(m.fix)}</p>${m.tip ? `<small>${esc(m.tip)}</small>` : ''}` : ''}</div></div>`).join('')
     + (CV.ocupado && CV.audio ? '<div class="fmsg eu"><div><p class="muted">🎤 Escrevendo o que você falou…</p></div></div>' : '')
-    + (CV.ocupado ? `<div class="fmsg ai"><img src="${DX('farejando')}" alt=""><div><p class="muted">Doxie está pensando…</p></div></div>` : '');
+    + (CV.ocupado ? `<div class="fmsg ai"><img src="${DX('pensando')}" alt=""><div><p class="muted">Doxie está pensando…</p></div></div>` : '');
   $('fLog').lastElementChild?.scrollIntoView({ block: 'nearest' });
   $('fTemas').innerHTML = Object.entries(TEMAS).map(([k, [n]]) => `<button data-t="${k}" class="${k === CV.tema ? 'on' : ''}">${n}</button>`).join('');
 }
@@ -284,7 +284,7 @@ async function cvEnvia(part) {
     }
     if (part.text !== 'START') {
       CV.hist.push({ role: 'user', text: r.heard || part.text || '…', fix: r.fix, tip: r.tip_pt });
-      reage(!r.fix); ponto('fala');
+      ponto('fala');
     }
     CV.hist.push({ role: 'model', text: r.reply, pt: r.reply_pt });
     if (VV.on) vvStatus('Doxie está falando…');
@@ -370,7 +370,7 @@ $('shRec').onclick = async () => {
       $('shRes').innerHTML = `<p class="shpal">${c.palavras.map((w, i) => `<span class="${c.ok[i] ? 'ok' : 'erro'}">${esc(w)}</span>`).join(' ')}</p>
         <p><b>${pct}%</b> · você disse: <i>${esc(r.heard || '(nada)')}</i></p>
         <p class="muted">${pct >= 90 ? 'Perfeito! Tente a próxima.' : pct >= 60 ? 'Quase! Ouça de novo e repita as palavras em vermelho.' : 'Ouça mais uma vez, devagar, e grave de novo.'}</p>`;
-      reage(pct >= 80); if (pct >= 80) ponto('fala');
+      if (pct >= 80) ponto('fala');
     } catch (e) { $('shRes').innerHTML = ''; $('shErr').textContent = 'Não deu para ouvir: ' + e.message; }
     return;
   }
@@ -398,7 +398,7 @@ function ajRender() {
     + AJ.hist.map(m => m.role === 'model'
       ? `<div class="fmsg ai"><img src="${DX('lendo')}" alt=""><div><p>${ajFmt(m.text)}</p></div></div>`
       : `<div class="fmsg eu"><div><p>${esc(m.text)}</p></div></div>`).join('')
-    + (AJ.ocupado ? `<div class="fmsg ai"><img src="${DX('farejando')}" alt=""><div><p class="muted">Farejando a resposta…</p></div></div>` : '');
+    + (AJ.ocupado ? `<div class="fmsg ai"><img src="${DX('procurando')}" alt=""><div><p class="muted">Farejando a resposta…</p></div></div>` : '');
   $('ajLog').scrollTop = 1e9;
 }
 function ajMostra() { $('ajBtn').hidden = !gKey(); if (!gKey()) $('ajBox').hidden = true; }

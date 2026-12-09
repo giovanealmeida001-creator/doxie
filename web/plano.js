@@ -303,7 +303,7 @@ renderReview = function () {
       <div class="bar">${fim && !todas ? `<button data-rgaula="1">📘 Rever a aula agora</button>` : ''}<button class="primary" data-rgprox="1" style="flex:1">${fim ? 'Continuar' : 'Próxima'}</button></div>`}</div>`;
   $('reviewBox').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.rg != null && RG.resp == null) { RG.resp = +b.dataset.rg; const ok = RG.resp === q.ok; if (ok) RG.certas++; beep(ok); reage(ok); return renderReview(); }
+    if (b.dataset.rg != null && RG.resp == null) { RG.resp = +b.dataset.rg; const ok = RG.resp === q.ok; if (ok) RG.certas++; beep(ok); return renderReview(); }
     if (!b.dataset.rgprox && !b.dataset.rgaula) return;
     if (!fim) { RG.i++; RG.resp = null; return renderReview(); }
     regraRevisada(id, todas); RG = null; $('reviewBox').onclick = null; ponto('revisao');
@@ -335,6 +335,17 @@ function irPasso(k, refazer) {
   if (k === 'fluencia' && SH.texto !== (a.flu || a.texto)) { SH.texto = a.flu || a.texto; SH.s = null; }
   falarModo = k === 'fluencia' ? 'shadow' : 'conversa'; show('vFalar');
 }
+// Passo "Ler" do plano: a pessoa lê sozinha o texto do dia, sem a narração (tocar numa palavra continua valendo).
+// A narração volta no passo "Ouvir", ou quando ela pula o "Ler".
+function lerSozinho() {
+  const a = guiaOn() && agenda(), i = a ? passoAtual() : -1;
+  const so = !!(a && cur && cur.t.id === a.texto && !a.passo && i >= 0 && ORDEM[i][0] === 'ler' && !pulado('ler'));
+  $('vRead').classList.toggle('lersozinho', so);
+  for (const id of ['play', 'sPrev', 'sNext', 'sAgain']) $(id).disabled = so;
+  let av = $('lerAviso'); if (!av) { av = document.createElement('p'); av.id = 'lerAviso'; av.className = 'leraviso'; document.querySelector('#stage .player').after(av); }
+  av.hidden = !so; av.textContent = '📖 Nesta etapa, leia por conta própria, sem a narração. Se travar numa palavra, toque nela. No próximo passo, “Ouvir”, você escuta o texto inteiro.';
+}
+const _openText = openText; openText = id => { _openText(id); lerSozinho(); };
 function comecaGuiado() { st.guia = true; st.guiaDia = dia(); save(); const i = passoAtual(); if (i >= 0) irPasso(ORDEM[i][0]); renderBanner(); }
 
 // Fim de uma matéria (chamado por app.js, grammar.js e pelos pontos do Doxie): marca o passo como feito
@@ -350,7 +361,7 @@ function guiaFeito(x, id) {
   if (x === 'licao' && a.passo) a.feito.ler = true; // iniciante: a lição dos Primeiros passos é a leitura do dia
   if (META_CONTA[x] && (a.conta[x] = (a.conta[x] || 0) + 1) >= META_CONTA[x]) a.feito[x === 'fala' ? 'falar' : 'fluencia'] = true;
   if ((a.feito.revisao || !pendRev()) && (a.feito.gram || !a.gram)) a.feito.foco = true;
-  save(); renderBanner();
+  save(); renderBanner(); if (cur) lerSozinho();
   if (!guiaHoje()) return;
   const g = GRAMMAR.find(l => l.id === a.gram);
   if (x === 'revisao' && a.feito.revisao && !a.feito.gram && g) return proximo('✓ Revisão feita!', 'foco', `Aula “${g.title}”`);
@@ -372,7 +383,7 @@ function proximo(titulo, k, mat, nota) {
   const i = ORDEM.findIndex(([x]) => x === k), resto = faltam(), fim = !k && !resto.length;
   const aval = fim && typeof prontidao === 'function' && prontidao(nivelDe()).pronto;
   if (k && pulado(k) && !nota) nota = 'Você tinha deixado essa matéria para depois.';
-  el.innerHTML = `<div class="gproxbox" role="dialog" aria-modal="true" aria-labelledby="gProxT"><img src="${DX(fim ? 'comemorando' : k ? 'feliz' : 'farejando')}" alt="">
+  el.innerHTML = `<div class="gproxbox" role="dialog" aria-modal="true" aria-labelledby="gProxT"><img src="${DX(fim ? 'comemorando' : k ? 'correndo' : 'farejando')}" alt="">
     <div><h2 id="gProxT">${titulo}</h2>
     ${fim ? `<p><b>🎉 Você terminou o plano de hoje!</b> Amanhã eu escolho as próximas matérias.${aval ? ' E você já pode tentar a avaliação para subir de nível.' : ''}</p>`
       : !k ? `<p>Ainda falta hoje: <b>${resto.map(([, n]) => n).join(', ')}</b>. Volte quando puder, eu te lembro.${adiantar() ? ' Enquanto isso, quer adiantar a matéria de amanhã?' : ''}</p>`
@@ -442,7 +453,7 @@ function renderPlano() {
     <label class="gptoggle"><input type="checkbox" id="gOn" ${guiaOn() ? 'checked' : ''}> Acompanhamento diário: o Doxie escolhe as matérias de cada dia e guia você passo a passo</label>
     <div class="gpopts" role="group" aria-label="Seu nível"><span>Seu nível:</span>${LEVELS.map(l => `<button data-nivel="${l}" class="${l === st.level ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="gpopts" role="group" aria-label="Tempo por dia"><span>Tempo por dia:</span>${Object.keys(PLANOS).map(m => `<button data-plano="${m}" class="${+m === +(st.plano || 40) ? 'on' : ''}">${m < 60 ? m + ' min' : m === 60 ? '1 h' : (m / 60 + ' h').replace('.', ',')}</button>`).join('')}</div>
-    ${lembApi ? `<label class="gptoggle"><input type="checkbox" id="gLemb" ${st.lemb?.on ? 'checked' : ''}> Me lembrar todo dia às <input type="time" id="gHora" value="${st.lemb?.hora || '19:00'}"> se eu ainda não tiver estudado</label>` : ''}
+    ${lembApi ? `<label class="gptoggle"><img class="glatido" src="${DX('latindo')}" alt=""><input type="checkbox" id="gLemb" ${st.lemb?.on ? 'checked' : ''}> Me lembrar todo dia às <input type="time" id="gHora" value="${st.lemb?.hora || '19:00'}"> se eu ainda não tiver estudado <small class="muted">(com latido 🐕)</small></label>` : ''}
     ${guiaOn() ? `<button class="primary gpgo" data-gb2="go">${atual < 0 ? 'Plano de hoje completo ✓ Estudar mais' : feito ? 'Continuar o estudo guiado' : 'Começar o estudo guiado'}</button>` : ''}
     ${ORDEM.map(([k, nome, porque], n) => { const t = TIPOS[k], f = minHoje(k), m = p[k], ok = passoFeito(k);
       return `<div class="gpitem${ok ? ' ok' : ''}${guiaOn() && n === atual ? ' agora' : ''}"><div><b>${guiaOn() ? (n + 1) + '. ' : ''}${nome}</b> <small>${t.termo}</small>${guiaOn() ? `<p class="gpmat">📌 Hoje: ${esc(materia(k))}</p>` : ''}${guiaOn() && typeof reforco === 'function' && reforco(k) ? `<p class="gpref">🎯 Reforço: ${reforco(k)}</p>` : ''}<p>${ok ? 'Feito hoje. Mais tempo aqui também conta.' : guiaOn() && pulado(k) ? '⏸ Você deixou para depois. Ainda dá tempo hoje.' : guiaOn() ? porque : t.dica}</p></div>

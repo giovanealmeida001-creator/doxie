@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.net.Uri;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -23,7 +25,7 @@ import java.util.TimeZone;
 
 // Lembrete diário igual ao do PC: na hora escolhida, se ainda não estudou (ou ficou matéria para depois), mostra uma notificação.
 public class Lembrete extends BroadcastReceiver {
-    static final String PREF = "lembrete", CANAL = "lembrete";
+    static final String PREF = "lembrete", CANAL = "lembrete-latido"; // canal novo: o Android não deixa trocar o som de um canal que já existe
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE); }
 
@@ -81,7 +83,10 @@ public class Lembrete extends BroadcastReceiver {
                 + "Revisão, aula, texto e conversa já estão escolhidos. São " + l.optInt("min", 40) + " min.";
         }
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel(CANAL, "Lembrete diário", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.deleteNotificationChannel("lembrete"); // o antigo, sem latido
+        NotificationChannel ch = new NotificationChannel(CANAL, "Lembrete diário", NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.latido), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+        nm.createNotificationChannel(ch);
         PendingIntent abre = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         nm.notify(1, new Notification.Builder(c, CANAL).setSmallIcon(R.drawable.ic_notif).setContentTitle(titulo).setContentText(texto)
             .setStyle(new Notification.BigTextStyle().bigText(texto)).setContentIntent(abre).setAutoCancel(true).build());

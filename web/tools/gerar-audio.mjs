@@ -7,8 +7,8 @@ import { loadLib, SENT, wordsOf } from './load-texts.mjs';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 // Vozes de um idioma só: as "Multilingual" adivinham o idioma de cada pedido e erram em texto curto
-// (teste com whisper: "come" saiu como grego, "Olha a Lia." como inglês). p = narração longa do Guia, onde não erra.
-const VOICES = { p: 'pt-BR-ThalitaMultilingualNeural', f: 'en-US-AvaNeural', m: 'en-US-AndrewNeural', f2: 'en-US-EmmaNeural', m2: 'en-US-BrianNeural' };
+// (teste com whisper: "come" saiu como grego, "Olha a Lia." como inglês). p = narração do Guia, mesma voz das aulas de gramática.
+const VOICES = { p: 'pt-BR-AntonioNeural', f: 'en-US-AvaNeural', m: 'en-US-AndrewNeural', f2: 'en-US-EmmaNeural', m2: 'en-US-BrianNeural' };
 const WORD_VOICE = 'f';
 
 // Voz de cada frase, na ordem do app: fala com chave em dialogue → voz do personagem;

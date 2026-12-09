@@ -6,14 +6,14 @@ const TOUR = [
   ['vStart', 'feliz', 'Primeiros passos', 'Lições curtinhas, em forma de jogo, para quem está começando do zero.'],
   ['vLib', 'lendo', 'Biblioteca', 'Textos do A1 ao C2, com narração e imagens. Toque numa palavra para ver a tradução e guardá-la para revisar depois. Dá para importar um PDF também.'],
   ['vGram', 'lendo', 'Gramática', 'Aulas animadas e narradas em português, com exercícios no meio. Uma ideia de cada vez.'],
-  ['vSubs', 'feliz', 'Legendas', 'Só no computador: assista a qualquer vídeo ou filme com legenda em inglês por cima, e clique nas palavras para traduzir.'],
+  ['vSubs', 'feliz', 'Legendas', 'Só no computador: assista a qualquer vídeo ou filme com legenda em inglês por cima, e clique nas palavras para traduzir. Embaixo ficam filmes recomendados para o seu nível.'],
   ['vFalar', 'feliz', 'Falar', 'Converse comigo por voz ou por escrito, em situações do dia a dia, e eu corrijo os seus erros. Em "Repetir frases", você treina a pronúncia imitando o áudio. Precisa de uma chave grátis do Gemini: a aba Chave da IA ensina a pegar.'],
   ['vVocab', 'farejando', 'Vocabulário', 'Todas as palavras e frases que você guardou, com a tradução e o lugar de onde vieram.'],
   ['vReview', 'confuso', 'Revisar', 'Os cartões do dia: tente lembrar o significado antes de virar. Eu calculo quando cada palavra volta. O número no ícone mostra quantas faltam hoje.'],
   ['vLook', 'feliz', 'Aparência', 'Tema claro ou escuro, cor, tamanho e tipo de letra, do jeito que for mais confortável para ler.'],
   ['ajBtn', 'feliz', 'Tire dúvidas comigo', 'Este botão redondo me chama para responder dúvidas de inglês a qualquer hora. Ele aparece depois que você coloca a chave do Gemini na aba Chave da IA.'],
   [null, 'comemorando', 'Pronto!', 'Para começar, aperte "Começar o estudo guiado" no Guia, e eu cuido do resto. Você pode rever este tour quando quiser, pelo botão "Conhecer as ferramentas do app", no Guia.'],
-].filter(([v]) => v !== 'vSubs' || isPC); // Legendas só aparece no computador (mesma regra de legendas.js)
+].map(p => p[0] !== 'vSubs' || isPC ? p : ['vSubs', 'feliz', 'Filmes', 'Filmes para assistir em inglês, separados por gênero e pelo seu nível. Marque ✅ os que você já viu e adicione os seus.']); // no celular a aba Legendas vira Filmes (filmes.js)
 const TR = { i: 0 };
 function tourPasso(i) {
   TR.i = i; const [v, pose, t, txt] = TOUR[i];

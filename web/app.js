@@ -61,13 +61,17 @@ async function translate(q) {
 
 // ---------- Áudio ----------
 const player = new Audio();
-const bestVoice = () => {
-  const vs = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
-  return vs.find(v => /natural|online/i.test(v.name)) || vs.find(v => /google/i.test(v.name)) || vs[0] || null;
+// Voz do sistema só do idioma pedido: sem ela, o celular cai na voz padrão e fala com sotaque errado (relato: "áudio em espanhol")
+// macho: o Doxie fala com voz masculina quando o aparelho tem uma (pelo nome; muitas vozes do Android não dizem)
+const bestVoice = (lang = 'en', macho) => {
+  const vs = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
+  const m = macho && vs.find(v => /\b(male|man|guy|david|mark|andrew|brian|christopher|eric|roger|steffan|daniel|james|george|fred|alex)\b/i.test(v.name) && !/female/i.test(v.name));
+  return m || vs.find(v => /natural|online/i.test(v.name)) || vs.find(v => /google/i.test(v.name)) || vs[0] || null;
 };
+speechSynthesis.getVoices(); // no Android a lista chega depois: pede cedo para já estar pronta no primeiro clique
 // Toca o MP3 neural gerado; se não existir (PDF importado, palavra nova), usa a melhor voz do sistema
 // retry: tenta criar o MP3 que falta antes de cair na voz do sistema
-function play(src, text, onend, retry) {
+function play(src, text, onend, retry, voz) {
   speechSynthesis.cancel();
   // "Woof!" (palavra ou frase do Doxie): latido de verdade no lugar da voz (labrador George, domínio público, Wikimedia Commons)
   if (/^\s*(woof\W*)+$/i.test(text || '')) { src = 'audio/latido.ogg'; text = ''; retry = null; }
@@ -79,7 +83,8 @@ function play(src, text, onend, retry) {
     if (mp3 && player.src === atual) { const url = URL.createObjectURL(new Blob([mp3], { type: 'audio/mpeg' })); player.onerror = null; player.onended = () => { URL.revokeObjectURL(url); onend?.(); }; player.src = url; return player.play().catch(() => {}); }
     if (mp3) return; // outro áudio pediu a vez enquanto gerava
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US'; u.voice = bestVoice();
+    u.lang = 'en-US'; u.voice = bestVoice('en', voz === 'm');
+    if (!u.voice) return onend?.(); // sem voz inglesa no aparelho: silêncio é melhor que outro idioma
     u.onend = onend || null;
     speechSynthesis.speak(u);
   };
@@ -109,7 +114,7 @@ function show(v) {
   if (v === 'vReview') renderReview();
   if (v === 'vLook') renderLook();
   if (v === 'vGram') renderGram();
-  if (v === 'vSubs') renderSubs();
+  if (v === 'vSubs') { if (isPC) renderSubs(); renderFilmes(); } // celular: a aba só tem os filmes
   if (v === 'vFalar' || v === 'vIA') renderFalar();
   if (v === 'vStart') renderPassos(); else if (typeof stopPassos === 'function') stopPassos();
   scrollTo(0, 0);
@@ -458,7 +463,7 @@ function renderReview() {
   };
   $('rGrades').onclick = e => {
     const g = e.target.dataset.g; if (g === undefined) return;
-    schedule(c, +g); reage(+g > 0); ponto('revisao');
+    schedule(c, +g); ponto('revisao');
     if (c.kind === 'word' && c.reps >= 5) st.words[c.term.toLowerCase()] = 'known';
     save(); renderReview();
   };

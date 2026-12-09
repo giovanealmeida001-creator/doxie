@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('desktop', {
   overlay: on => ipcRenderer.send('overlay', !!on),
   clickable: on => ipcRenderer.send('clickable', !!on),
   drag: on => ipcRenderer.send('drag', !!on),
-  voz: texto => ipcRenderer.invoke('voz:falar', String(texto)),
+  voz: (texto, quem) => ipcRenderer.invoke('voz:falar', String(texto), quem),
   lembrete: l => ipcRenderer.invoke('lembrete', l),
   acordado: on => ipcRenderer.send('acordado', !!on),
   video: {

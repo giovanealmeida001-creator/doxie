@@ -176,7 +176,7 @@ function matchTap(btn) {
 
 function answer(ok, right) {
   const x = P.ex;
-  beep(ok); reage(ok);
+  beep(ok);
   if (ok) { P.done++; ponto('certo'); }
   else { P.hearts--; P.errors++; P.q.push(x); } // volta no fim da fila
   if (ok && (x.t === 'build' || x.t === 'hear')) sayPhrase(P.L, x.i);
@@ -204,7 +204,7 @@ function finish() {
       <p class="muted">+${xp} XP · 🔥 ${s.streak} ${s.streak === 1 ? 'dia seguido' : 'dias seguidos'}</p>
       <button class="primary pcheck" id="pDone">Continuar</button></div>`;
   } else {
-    $('pBody').innerHTML = `<div class="pend"><img class="pdoxie" src="${DX('confuso')}" alt=""><h2>Acabaram as vidas</h2>
+    $('pBody').innerHTML = `<div class="pend"><img class="pdoxie" src="${DX('triste')}" alt=""><h2>Acabaram as vidas</h2>
       <p class="muted">Tudo bem errar: é assim que se aprende. Vamos de novo?</p>
       <button class="primary pcheck" id="pRetry">Tentar de novo</button><button class="pcheck" id="pDone">Voltar</button></div>`;
   }

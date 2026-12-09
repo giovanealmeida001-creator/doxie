@@ -24,10 +24,10 @@ const CONQ = [
   { id: 'fare100', pose: 'farejando', t: '100 palavras farejadas', d: 'Traduziu 100 palavras.', ok: c => c.farejadas >= 100 },
   { id: 'lido1', pose: 'lendo', t: 'Primeiro texto lido', d: 'Leu um texto até o fim.', ok: c => c.lidos >= 1 },
   { id: 'lido10', pose: 'lendo', t: '10 textos lidos', d: 'Leu 10 textos até o fim.', ok: c => c.lidos >= 10 },
-  { id: 'rev50', pose: 'feliz', t: '50 revisões', d: 'Revisou 50 cartões.', ok: c => c.revisoes >= 50 },
-  { id: 'lic10', pose: 'feliz', t: '10 lições', d: 'Completou 10 lições do jogo.', ok: c => c.licoes >= 10 },
+  { id: 'rev50', pose: 'procurando', t: '50 revisões', d: 'Revisou 50 cartões.', ok: c => c.revisoes >= 50 },
+  { id: 'lic10', pose: 'brincando', t: '10 lições', d: 'Completou 10 lições do jogo.', ok: c => c.licoes >= 10 },
   { id: 'meta', pose: 'comemorando', t: 'Meta do dia', d: `Fez ${META} pontos num dia.`, ok: c => c.melhor >= META },
-  { id: 'dias7', pose: 'comemorando', t: '7 dias seguidos', d: 'Estudou 7 dias sem parar.', ok: c => c.dias >= 7 },
+  { id: 'dias7', pose: 'correndo', t: '7 dias seguidos', d: 'Estudou 7 dias sem parar.', ok: c => c.dias >= 7 },
 ];
 const numeros = () => ({ ...cont(), lidos: Object.keys(st.done).length, licoes: Object.keys(st.passos?.stars || {}).length,
   melhor: Math.max(0, ...Object.values(st.hist || {})), dias: seguidos() });

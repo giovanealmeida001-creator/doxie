@@ -127,10 +127,15 @@ function lembrete() {
   const falta = l.dia === hojeUTC() ? l.pendente || [] : []; // matérias de hoje que ficaram para depois
   if (!l.on || (l.estudou === hojeUTC() && !falta.length) || !Notification.isSupported()) return Promise.resolve(false);
   const ontem = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-  const n = falta.length && l.estudou === hojeUTC() ? new Notification({ title: 'Ainda falta terminar o estudo de hoje', icon: path.join(ROOT, 'icon.png'),
+  const n = falta.length && l.estudou === hojeUTC() ? new Notification({ silent: true, title: 'Ainda falta terminar o estudo de hoje', icon: path.join(ROOT, 'icon.png'),
     body: `Faltam: ${falta.join(', ')}. Termine antes de amanhã, quando eu escolho as próximas matérias.` })
-    : new Notification({ title: 'O Doxie separou o seu estudo de hoje', icon: path.join(ROOT, 'icon.png'),
+    : new Notification({ silent: true, title: 'O Doxie separou o seu estudo de hoje', icon: path.join(ROOT, 'icon.png'),
     body: (l.dias > 1 && l.estudou === ontem ? `Não perca a sua sequência de ${l.dias} dias! ` : '') + `Revisão, aula, texto e conversa já estão escolhidos. São ${l.min || 40} min.` });
+  // o Doxie late junto com o aviso: janela invisível toca o latido (a notificação do Windows não aceita som próprio)
+  const late = new BrowserWindow({ show: false, webPreferences: { autoplayPolicy: 'no-user-gesture-required' } });
+  if (TESTE) late.webContents.on('media-started-playing', () => console.log('LATIDO TOCOU'));
+  late.loadFile(path.join(__dirname, 'latido.html')).catch(() => {});
+  setTimeout(() => late.isDestroyed() || late.destroy(), 6000);
   return new Promise(ok => { n.on('click', () => ok(true)); n.show(); setTimeout(() => ok(false), 30 * 60e3); });
 }
 if (process.platform === 'win32') app.setAppUserModelId('Doxie');
@@ -275,15 +280,18 @@ const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 // 3 conexões: cada uma gera uma frase por vez (duas ao mesmo tempo na mesma conexão embaralham o áudio),
 // e as frases de uma resposta saem em paralelo, sem a 2ª esperar a 1ª terminar
 const VOZES = [0, 1, 2].map(() => ({ tts: null, fila: Promise.resolve(), n: 0 }));
-ipcMain.handle('voz:falar', (_e, texto) => {
+// quem = 'doxie': o mascote fala com voz masculina; o resto (palavras, legendas, PDF) com a voz dos textos
+const VOZ = { doxie: 'en-US-AndrewNeural' };
+ipcMain.handle('voz:falar', (_e, texto, quem) => {
   const c = VOZES.reduce((a, b) => (b.n < a.n ? b : a)); c.n++; // a conexão com menos frases na fila
-  return (c.fila = c.fila.then(() => vozSint(c, texto), () => vozSint(c, texto))).finally(() => c.n--);
+  return (c.fila = c.fila.then(() => vozSint(c, texto, VOZ[quem] || 'en-US-AvaNeural'), () => vozSint(c, texto, VOZ[quem] || 'en-US-AvaNeural'))).finally(() => c.n--);
 });
-async function vozSint(c, texto) {
+async function vozSint(c, texto, nome) {
   texto = String(texto || '').slice(0, 2000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); // vai dentro de SSML
   for (let tent = 0; tent < 2; tent++) {
     try {
-      if (!c.tts) { c.tts = new MsEdgeTTS(); await c.tts.setMetadata('en-US-AvaNeural', /* só inglês: a multilíngue erra frase curta */ OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3); }
+      if (c.tts && c.v !== nome) { c.tts.close(); c.tts = null; } // outra voz: refaz a conexão
+      if (!c.tts) { c.tts = new MsEdgeTTS(); await c.tts.setMetadata(nome, /* só inglês: a multilíngue erra frase curta */ OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3); c.v = nome; }
       const chunks = [];
       for await (const p of c.tts.toStream(texto, { rate: 0.95 }).audioStream) chunks.push(p);
       if (chunks.length) return Buffer.concat(chunks);

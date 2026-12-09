@@ -187,6 +187,40 @@
   .gchips span{background:#ffffff14;border-radius:8px;padding:4px 10px}
   .gpair>div:first-child .gchips span{color:#ffcf5c}.gpair>div:last-child .gchips span{color:#ff8a65}
   .gblank{color:#ffcf5c;border-bottom:3px solid #ffcf5c;padding:0 6px}
+  .gblank.gfill{display:inline-block;animation:gfill .6s cubic-bezier(.2,1.6,.4,1);background:#ffcf5c22;border-radius:6px}
+  @keyframes gfill{from{transform:translateY(-40px) scale(1.6);opacity:0}}
+  /* função da palavra escrita embaixo dela */
+  .gw[data-r]{position:relative}.gw[data-r]::after{content:attr(data-r);position:absolute;left:50%;top:100%;transform:translateX(-50%);font:600 .62rem/1.2 var(--ui);letter-spacing:.02em;opacity:.85;white-space:nowrap;border-top:2px solid currentColor;padding-top:2px;margin-top:2px;min-width:100%;text-align:center}
+  .gsent:has(.gw[data-r]){padding-bottom:1.1rem}
+  /* regra: forma → seta que se desenha → resultado */
+  .grow:not(.map){align-items:center;justify-content:flex-start}.grow:not(.map) .s{flex:0 1 auto}.grow:not(.map) .v{margin-left:auto;text-align:right}
+  .garrow{flex:1 1 24px;max-width:64px;margin:0 auto;height:3px;background:#ffcf5c;position:relative;transform-origin:left;border-radius:2px}
+  .garrow::after{content:'';position:absolute;right:-2px;top:-5px;border:6.5px solid transparent;border-left:9px solid #ffcf5c;border-right:0}
+  .garrow.gp{animation-name:gdraw}@keyframes gdraw{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+  .grow .v b{display:inline-block;animation:gstamp .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc((var(--n,0) + 1) * var(--gs,.14s))}
+  @keyframes gstamp{from{transform:scale(2.2);opacity:0}}
+  /* comparação: setas entre as frases */
+  .gpair{position:relative}.gsetas{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .gsetas path{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:gtrace .9s ease-out forwards;animation-delay:calc(var(--n) * var(--gs,.14s))}
+  .gsetas .mov{stroke:#ff8a65}.gsetas .troca{stroke:#ffcf5c;stroke-dasharray:.06 .04;stroke-dashoffset:0;opacity:0;animation-name:gaparece}
+  .gsetas marker path{fill:#ff8a65;stroke:none;animation:none}
+  .gsetas path.ponta{stroke:transparent;stroke-dasharray:none;opacity:0;animation:gaparece .2s forwards;animation-delay:calc(var(--n) * var(--gs,.14s) + .8s)}.gsetas .troca.ponta{animation-delay:calc(var(--n) * var(--gs,.14s) + .3s)}
+  @keyframes gtrace{0%{opacity:0}1%{opacity:1;stroke-dashoffset:1}to{opacity:1;stroke-dashoffset:0}}@keyframes gaparece{to{opacity:1}}
+  .gw.galvo{animation:gpop .5s cubic-bezier(.2,1.4,.4,1) both,galvo 1.2s ease-out both;animation-delay:calc(var(--n) * var(--gs,.14s)),calc(var(--n2) * var(--gs,.14s) + .6s)}
+  @keyframes galvo{0%,100%{text-shadow:none}40%{text-shadow:0 0 14px currentColor;transform:scale(1.15)}}
+  .gw.gnovo{border-radius:6px;animation:gpop .5s cubic-bezier(.2,1.4,.4,1) both,gnovo 1.4s ease-out both;animation-delay:calc(var(--n) * var(--gs,.14s)),calc(var(--n2) * var(--gs,.14s) + .4s)}
+  @keyframes gnovo{40%{box-shadow:0 0 0 4px #8ee59b}to{box-shadow:0 0 0 2px #8ee59b88}}
+  .gw.gsai{animation:gpop .5s cubic-bezier(.2,1.4,.4,1) both,gsai .6s ease-out both;animation-delay:calc(var(--n) * var(--gs,.14s)),calc(var(--n2) * var(--gs,.14s))}
+  @keyframes gsai{to{opacity:.45;text-decoration:line-through 3px}}
+  /* título palavra por palavra; marca-texto passando no trecho importante; câmera que se aproxima devagar */
+  .gbig .gslam{display:inline-block;animation-name:gslam}@keyframes gslam{from{opacity:0;transform:scale(2.4) rotate(-4deg);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+  .grule b,.gsent .gw.x{background:linear-gradient(#ffcf5c55,#ffcf5c55) no-repeat 0 88%/0% 45%;border-radius:3px}
+  .grow:not(.map) .v b{animation:gstamp .5s cubic-bezier(.2,1.6,.4,1) both,gmarca .5s ease-out forwards;animation-delay:calc((var(--n,0) + 1) * var(--gs,.14s)),calc((var(--n,0) + 2) * var(--gs,.14s))}
+  .grow.map b,.gsent .gw.x{animation:gmarca .5s ease-out forwards;animation-delay:calc((var(--n,0) + 1) * var(--gs,.14s))}
+  .gsent .gw.x{animation:gpop .5s cubic-bezier(.2,1.4,.4,1) both,gmarca .5s ease-out forwards;animation-delay:calc(var(--n) * var(--gs,.14s)),calc((var(--n) + 2) * var(--gs,.14s))}
+  @keyframes gmarca{to{background-size:100% 45%}}
+  .gscene{animation:gcam 9s ease-out both}@keyframes gcam{from{transform:scale(1.06)}to{transform:none}}
+  @media (prefers-reduced-motion:reduce){#gBoard *{animation-duration:.01s!important;animation-delay:0s!important}.gsetas path{stroke-dashoffset:0}}
   .gopts{display:flex;gap:10px;justify-content:center;margin-top:22px}
   .gopts button{font-size:1.1rem;padding:12px 18px;background:#ffffff1c;color:#fff;border:2px solid #ffffff33}
   .gopts button.ok{background:#2fbf71;border-color:#2fbf71}.gopts button.no{background:#d9534f;border-color:#d9534f}
@@ -372,6 +406,16 @@
   .gbanner{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:24;width:min(620px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;background:var(--card);box-shadow:0 0 0 1px var(--accent),0 8px 24px #0006;font-family:var(--ui);font-size:.92rem}
   .gbanner span{flex:1}.gbanner small{color:var(--muted);margin-left:6px}.gbanner button{padding:6px 12px;font-size:.85rem}.gbanner [data-gb="x"]{background:none;padding:6px 8px}
   body.com-guia .ajbtn{bottom:calc(var(--gbh, 56px) + 28px)}body.com-guia main,body.com-guia .wrap{padding-bottom:calc(var(--gbh, 56px) + 14px)}
+  .fmgen{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.fmgen button{padding:6px 12px;border-radius:99px;font-size:.9rem}.fmgen button.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
+  .fmlista{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}
+  .fmlista li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
+  .fmlista label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;min-width:0}
+  .fmlista input{position:absolute;opacity:0;width:1px;height:1px}.fmok{width:26px;height:26px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:.9rem;flex:none;filter:grayscale(1);opacity:.25}
+  .fmlista li.vi .fmok{filter:none;opacity:1;border-color:transparent}.fmlista input:focus-visible+.fmok{outline:2px solid var(--accent);outline-offset:2px}
+  .fmlista li.vi .fmt b{opacity:.7}.fmt{display:flex;flex-direction:column;min-width:0;flex:1}.fmt b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.fmt small{color:var(--muted)}
+  .fmnv{font:700 .75rem var(--ui);color:#fff;padding:2px 8px;border-radius:99px;flex:none}.fn-A1{background:var(--lv-A1)}.fn-A2{background:var(--lv-A2)}.fn-B1{background:var(--lv-B1)}.fn-B2{background:var(--lv-B2)}.fn-C1{background:var(--lv-C1)}.fn-C2{background:var(--lv-C2)}
+  .fmconta{white-space:nowrap;font-weight:600}.fmadd{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.fmadd input{flex:1;min-width:180px}.fmdel{padding:4px 8px}
+  .glatido{width:40px;height:40px;border-radius:10px;flex:none}
   .gptoggle{display:flex;gap:8px;align-items:center;margin:10px 0 4px;font-size:.92rem;cursor:pointer}
   .gpopts span{color:var(--muted);font-size:.88rem;align-self:center;margin-right:2px}.gpgo{margin:8px 0 6px}
   .gptoggle input[type=time]{padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 .92rem var(--ui)}
@@ -404,6 +448,8 @@
   .gdedic{margin:16px 0 4px;padding:14px 16px;border-radius:14px;background:var(--soft)}.gdedic p{margin:4px 0 0;font-size:.92rem}
   .gdedic table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.9rem}.gdedic th,.gdedic td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-weight:400}.gdedic thead th{color:var(--muted);font-size:.8rem}.gdedic tbody th{color:var(--muted)}.gdedic>.gpbar{display:block;margin:6px 0}
   .gdedic ul{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:6px}.gdedic li{display:grid;grid-template-columns:8.5em 1fr 4.5em;gap:10px;align-items:center;font-size:.9rem}.gdedic li .gpbar{display:block}.gdedic li small{text-align:right;color:var(--muted)}
+  .leraviso{margin:8px 0 0;padding:10px 14px;border-radius:12px;background:var(--soft);box-shadow:inset 3px 0 0 var(--accent);font-size:.92rem}
+  #vRead.lersozinho .player button:disabled{opacity:.35;cursor:not-allowed}
   .gnivel{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:16px 0 4px;padding:14px 16px;border-radius:14px;background:var(--soft)}
   .gnivel p{margin:4px 0 0;color:var(--muted);font-size:.9rem}.gnivel.pronto{box-shadow:inset 0 0 0 2px var(--accent)}
   .gaval{position:relative;margin-top:16px}.gavx{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border-radius:50%}
@@ -478,7 +524,7 @@
 <body>
 <main>
   <section id="vLib" class="view">
-    <h1>Biblioteca</h1>
+    <h1>📚 Biblioteca</h1>
     <div id="planoMini"></div>
     <div id="resume"></div>
     <div class="chips" id="levels"></div>
@@ -510,45 +556,45 @@
     <div id="gAval" class="gplano gaval" hidden></div>
     <button id="tourBtn" class="gtour">🧭 Conhecer as ferramentas do app</button>
 
-    <h2>Por que dividir assim</h2>
+    <h2>🧩 Por que dividir assim</h2>
     <p class="gtexto">O linguista Paul Nation, uma das maiores referências no ensino de idiomas, mostra que um bom estudo equilibra <b>quatro vertentes</b> (<i>four strands</i>): entrada, produção, estudo da língua e fluência. Ele recomenda que o estudo de regras e listas não passe de um quarto do tempo. Como quem estuda sozinho ouve pouco inglês fora do app, o plano do Doxie dá mais tempo para ler e ouvir.</p>
 
-    <h2>Por que essa ordem</h2>
+    <h2>🧭 Por que essa ordem</h2>
     <p class="gtexto">O estudo guiado segue um caminho: <b>lembrar, entender, usar e automatizar</b>. Primeiro você aquece a memória com a revisão, porque tentar lembrar antes de ver algo novo fixa o que já estudou. Depois vem a entrada: ler um texto do seu nível e ouvir inglês, para o ouvido reconhecer as palavras que os olhos acabaram de ver. Em seguida você fala, usando essas palavras enquanto estão frescas; é aí que você percebe o que ainda falta. Por último, a fluência: repetir frases conhecidas até saírem sem esforço. Você pode pular qualquer passo ou desligar o acompanhamento quando quiser.</p>
 
-    <h2>As 4 vertentes, uma por uma</h2>
+    <h2>🌳 As 4 vertentes, uma por uma</h2>
     <div class="gcards">
-      <article class="gcard"><h3>Entrada compreensível</h3><p class="gterm">comprehensible input · extensive reading · extensive listening</p>
+      <article class="gcard"><h3>📖 Entrada compreensível</h3><p class="gterm">comprehensible input · extensive reading · extensive listening</p>
         <p>Você aprende o idioma principalmente lendo e ouvindo coisas que <b>quase</b> entende, um pouco acima do seu nível (o "i+1" de Stephen Krashen). Pesquisas sobre leitura indicam que a compreensão fica boa quando você conhece por volta de <b>95% a 98% das palavras</b> do texto. Na prática: se aparecerem mais de 3 ou 4 palavras desconhecidas por parágrafo, desça um nível.</p>
         <p class="gno">Quanto tempo: metade do seu estudo. No plano de 40 min, 10 min lendo e 10 min ouvindo ou assistindo.</p>
         <p class="gno">No Doxie: textos do A1 ao C2 com narração e tradução ao tocar; legendas em filmes, YouTube e Stremio no PC.</p><button class="gir" data-ir="vLib">Ler um texto</button><span class="sopc"><button class="gir" data-ir="vSubs">Assistir com legenda</button></span></article>
-      <article class="gcard"><h3>Produção</h3><p class="gterm">output · interação e feedback · noticing</p>
+      <article class="gcard"><h3>🗣️ Produção</h3><p class="gterm">output · interação e feedback · noticing</p>
         <p>Falar e escrever obriga você a montar frases, e é aí que você <b>percebe o que ainda não sabe</b> (o <i>noticing</i>, de Richard Schmidt). A pesquisadora Merrill Swain mostrou que produzir a língua ajuda a testar hipóteses ("é assim que se diz?") e a corrigir com o retorno de quem responde (a <i>interação</i>, de Michael Long).</p>
         <p class="gno">Quanto tempo: cerca de um quinto. No plano de 40 min, 8 min conversando.</p>
         <p class="gno">No Doxie: conversa com a IA por voz ou por escrito, com a correção de cada frase e a explicação em português.</p><button class="gir" data-ir="vFalar" data-modo="conversa">Conversar com o Doxie</button></article>
-      <article class="gcard"><h3>Estudo da língua</h3><p class="gterm">spaced repetition · retrieval practice · language-focused learning</p>
+      <article class="gcard"><h3>🧠 Estudo da língua</h3><p class="gterm">spaced repetition · retrieval practice · language-focused learning</p>
         <p>Aqui você estuda de propósito: palavras, pronúncia e gramática. O que mais funciona, segundo a pesquisa em memória, é <b>tentar lembrar antes de ver a resposta</b> (<i>retrieval practice</i>) em dias cada vez mais espaçados (<i>spaced repetition</i>). Uma grande revisão de 317 experimentos (Cepeda e colegas, 2006) confirmou: estudar em sessões espalhadas fixa muito mais que estudar tudo de uma vez.</p>
         <p class="gno">Quanto tempo: no máximo um quarto. No plano de 40 min, 6 min.</p>
         <p class="gno">No Doxie: a Revisão espaça os dias sozinha; Gramática e Primeiros passos explicam as regras.</p><button class="gir" data-ir="vReview">Revisar</button><button class="gir" data-ir="vGram">Gramática</button><button class="gir" data-ir="vStart">Primeiros passos</button></article>
-      <article class="gcard"><h3>Fluência</h3><p class="gterm">fluency development · shadowing</p>
+      <article class="gcard"><h3>⚡ Fluência</h3><p class="gterm">fluency development · shadowing</p>
         <p>Fluência é usar <b>rápido e sem esforço</b> o que você já sabe. Treina-se com material fácil: reler um texto conhecido, ouvir de novo, repetir frases. No <i>shadowing</i> você ouve e repete logo em seguida, copiando ritmo e entonação. Uma revisão de 44 estudos (Whitworth e Rose, 2025) encontrou ganhos na fluência e na clareza da fala.</p>
         <p class="gno">Quanto tempo: cerca de 15%. No plano de 40 min, 6 min.</p>
         <p class="gno">No Doxie: Repetir frases marca as palavras certas e erradas; reler um texto já lido conta como fluência.</p><button class="gir" data-ir="vFalar" data-modo="shadow">Repetir frases</button></article>
     </div>
 
-    <h2>Quanto tempo até cada nível</h2>
+    <h2>⏱️ Quanto tempo até cada nível</h2>
     <p class="gtexto">A Universidade de Cambridge estima as horas de estudo guiado, contadas desde o começo, para chegar a cada nível do Quadro Europeu (CEFR). Varia muito de pessoa para pessoa, mas dá uma ideia do caminho:</p>
     <div class="ghoras"><span><b>A2</b>180–200 h</span><span><b>B1</b>350–400 h</span><span><b>B2</b>500–600 h</span><span><b>C1</b>700–800 h</span><span><b>C2</b>1.000–1.200 h</span></div>
     <p class="gtexto">Com 40 minutos por dia são cerca de 240 horas por ano. Ou seja: estudando todo dia, dá para sair do zero e chegar ao B1 em perto de um ano e meio. O plano de 60 minutos encurta isso para cerca de um ano.</p>
 
-    <h2>O que priorizar em cada fase</h2>
+    <h2>🎯 O que priorizar em cada fase</h2>
     <div class="gfases">
-      <div><h3>Começando (A1–A2)</h3><p>Primeiros passos e gramática básica. Textos A1 e A2 sempre com a narração. Revisão todo dia. Na conversa, frases curtas: apresentar-se, pedir comida, fazer compras.</p></div>
-      <div><h3>No meio do caminho (B1–B2)</h3><p>Textos B1 e B2 e vídeos com legenda em inglês. Conversa nos temas de viagem e entrevista. Salve frases inteiras, não só palavras soltas.</p></div>
-      <div><h3>Avançado (C1–C2)</h3><p>Filmes e séries, textos C1 e C2, conversa livre longa. Use o PT só quando travar. Treine dar opiniões e explicar ideias.</p></div>
+      <div><h3>🌱 Começando (A1–A2)</h3><p>Primeiros passos e gramática básica. Textos A1 e A2 sempre com a narração. Revisão todo dia. Na conversa, frases curtas: apresentar-se, pedir comida, fazer compras.</p></div>
+      <div><h3>🚶 No meio do caminho (B1–B2)</h3><p>Textos B1 e B2 e vídeos com legenda em inglês. Conversa nos temas de viagem e entrevista. Salve frases inteiras, não só palavras soltas.</p></div>
+      <div><h3>🚀 Avançado (C1–C2)</h3><p>Filmes e séries, textos C1 e C2, conversa livre longa. Use o PT só quando travar. Treine dar opiniões e explicar ideias.</p></div>
     </div>
 
-    <h2>Dicas que fazem diferença</h2>
+    <h2>💡 Dicas que fazem diferença</h2>
     <ul class="gdicas">
       <li><b>Todo dia vale mais que muito num dia.</b> Vinte minutos diários fixam mais que duas horas no domingo.</li>
       <li><b>Não traduza tudo.</b> Se entendeu a ideia, siga em frente. Toque só nas palavras que mudam o sentido.</li>
@@ -572,12 +618,12 @@
   </section>
 
   <section id="vVocab" class="view">
-    <h1>Meu vocabulário</h1>
+    <h1>🗂️ Meu vocabulário</h1>
     <div id="vocabList"></div>
   </section>
 
   <section id="vLook" class="view">
-    <h1>Aparência</h1>
+    <h1>🎨 Aparência</h1>
     <div class="themes" id="themes"></div>
     <div class="opt"><span>Cor de destaque</span><div class="dots" id="accents"></div><input type="color" id="accentPick" aria-label="Escolher outra cor"></div>
     <div class="opt"><span>Tamanho da letra</span><input type="range" id="fsPick" min="0.95" max="1.7" step="0.05" aria-label="Tamanho da letra"></div>
@@ -586,7 +632,7 @@
   </section>
 
   <section id="vStart" class="view">
-    <h1>Primeiros passos</h1>
+    <h1>👣 Primeiros passos</h1>
     <div id="pStats" class="pstats"></div>
     <div id="pList"></div>
     <div id="pRun" hidden>
@@ -597,9 +643,9 @@
   </section>
 
   <section id="vSubs" class="view">
-    <h1>Legendas</h1>
+    <h1>🎬 Legendas</h1>
     <div id="vdBox" class="vdbox" hidden>
-      <h2>Assistir no app</h2>
+      <h2>▶️ Assistir no app</h2>
       <p class="vdhint">Abra um vídeo do computador, o filme que está no Stremio ou um link (YouTube ou link direto de vídeo). O app prepara a legenda na frente do vídeo, então cada frase aparece no segundo certo.</p>
       <div class="vdopen"><button id="vdFile" class="primary">Abrir vídeo do PC</button><button id="vdStremio" title="Abre no app o filme que está tocando no Stremio">Abrir do Stremio</button>
         <form id="vdLinkF"><input id="vdLink" type="url" placeholder="Cole um link do YouTube ou de um vídeo" aria-label="Link do vídeo"><button>Abrir link</button></form></div>
@@ -621,7 +667,7 @@
       <p id="vdProg" class="vdprog"></p>
       <p id="vdStatus"></p>
       <div id="vdList" class="lglog lgs vdlist"></div>
-      <h2>Legenda de qualquer janela</h2>
+      <h2>🪟 Legenda de qualquer janela</h2>
     </div>
     <div id="lgSetup" class="lgsetup" hidden>
       <b>Abra o transcritor primeiro.</b> Dê dois cliques em <code>Legendas.bat</code>, na pasta do app, e deixe a janela aberta (pode minimizar).
@@ -631,10 +677,11 @@
     <p id="lgStatus"></p>
     <div id="lgNow" class="lgnow lgs" aria-live="polite"></div>
     <div id="lgLog" class="lglog lgs"></div>
+    <div id="fmSec"><h2>🎬 Filmes para assistir em inglês</h2><div id="fmBox"></div></div>
   </section>
 
   <section id="vGram" class="view">
-    <h1>Gramática</h1>
+    <h1>📘 Gramática</h1>
     <div id="gList"></div>
     <div id="gPlayer" hidden>
       <div class="topbar"><button id="gBack" class="ib" aria-label="Voltar às aulas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><b id="gTitle"></b></div>
@@ -646,7 +693,7 @@
   </section>
 
   <section id="vFalar" class="view">
-    <h1>Falar</h1>
+    <h1>💬 Falar</h1>
     <div id="fMetaG" class="fmetag" hidden></div>
     <div class="chips" id="fTabs"><button data-m="conversa">Conversa com o Doxie</button><button data-m="shadow">Repetir frases</button></div>
     <div id="fSemChave" class="lgsetup" hidden>
@@ -671,7 +718,7 @@
   </section>
 
   <section id="vIA" class="view">
-    <h1>Chave da IA</h1>
+    <h1>🔑 Chave da IA</h1>
     <p class="muted">A conversa com o Doxie, a correção de pronúncia e o assistente de dúvidas usam o Gemini, a IA do Google. Cada pessoa usa a própria chave grátis, que fica guardada só neste aparelho.</p>
     <div id="fKey" class="lgsetup" hidden>
       <b>Como pegar a sua chave grátis</b>
@@ -689,7 +736,7 @@
   </section>
 
   <section id="vReview" class="view">
-    <h1>Revisar</h1>
+    <h1>🔁 Revisar</h1>
     <div id="reviewBox"></div>
   </section>
 </main>
@@ -742,6 +789,7 @@
 <script src="passos.js"></script>
 <script src="legendas.js"></script>
 <script src="video.js"></script>
+<script src="filmes.js"></script>
 <script src="doxie.js"></script>
 <script src="falar.js"></script>
 <script src="plano.js"></script>
