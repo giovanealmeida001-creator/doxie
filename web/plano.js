@@ -3,7 +3,7 @@
 // porque quem estuda sozinho tem pouca exposição ao idioma fora do app. Tempo fica em st.tempo[AAAA-MM-DD][tipo] (segundos).
 const TIPOS = {
   ler: { n: 'Ler', termo: 'comprehensible input', ir: 'vLib', dica: 'Leia um texto do seu nível, tocando só nas palavras que travam o sentido.' },
-  ouvir: { n: 'Ouvir e assistir', termo: 'comprehensible input', ir: () => window.desktop ? 'vSubs' : 'vLib', dica: window.desktop ? 'Assista um vídeo ou filme com legenda em inglês, ou ouça a narração de um texto.' : 'Ouça a narração de um texto acompanhando com os olhos.' },
+  ouvir: { n: 'Ouvir', termo: 'comprehensible input', ir: () => 'vLib', dica: 'Ouça a narração de um texto acompanhando com os olhos.' },
   falar: { n: 'Falar e escrever', termo: 'output', ir: 'vFalar', modo: 'conversa', dica: 'Converse com o Doxie por voz ou por escrito. Errar faz parte: leia a correção.' },
   fluencia: { n: 'Fluência', termo: 'fluency + shadowing', ir: 'vFalar', modo: 'shadow', dica: 'Repita frases imitando o ritmo, ou releia um texto que você já leu.' },
   foco: { n: 'Estudo da língua', termo: 'spaced repetition + gramática', ir: 'vReview', dica: 'Revise as palavras do dia e veja uma regra de gramática.' },
@@ -24,10 +24,10 @@ let ultimoGesto = Date.now();
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => ultimoGesto = Date.now(), { passive: true });
 function atividade() {
   const v = document.querySelector('.view.on')?.id, ativo = Date.now() - ultimoGesto < 60000;
-  const narrando = !player.paused, video = $('vdVideo') && !$('vdVideo').paused;
+  const narrando = !player.paused;
   if (document.hidden) return {};
   if (v === 'vRead' && cur) { const rel = st.done[cur.t.id]; if (narrando) return ouvirTudo ? { ouvir: 1 } : rel ? { fluencia: 1 } : { ler: 0.5, ouvir: 0.5 }; return ativo ? (rel ? { fluencia: 1 } : { ler: 1 }) : {}; }
-  if (v === 'vSubs') return video || LG.on || ativo ? { ouvir: 1 } : {};
+  // vídeos com legenda (aba Legendas, PC) são prática livre: não contam no tempo de estudo
   if (v === 'vFalar') return ativo || narrando || MIC.rec?.state === 'recording' || VV.on ? (falarModo === 'shadow' ? { fluencia: 1 } : { falar: 1 }) : {};
   if (['vReview', 'vGram', 'vStart', 'vVocab'].includes(v)) return ativo || !gAudio.paused ? { foco: 1 } : {};
   return {};
@@ -60,6 +60,16 @@ addEventListener('beforeunload', () => save());
 const minHoje = k => Math.floor(((st.tempo || {})[dia()]?.[k] || 0) / 60);
 const planoAtual = () => PLANOS[st.plano] || PLANOS[40];
 const totalHoje = () => Object.keys(TIPOS).reduce((s, k) => s + Math.min(minHoje(k), planoAtual()[k]), 0);
+// Dedicação: só o tempo de estudo de verdade (app em uso, narração ou microfone ligados), por habilidade
+const fmtH = seg => seg < 3600 ? Math.round(seg / 60) + ' min' : (seg / 3600).toFixed(1).replace('.', ',') + ' h';
+function dedicacao() {
+  const tp = st.tempo || {}, hoje = Date.parse(dia()), por = {}; let tot = 0, sem = 0;
+  for (const [d, m] of Object.entries(tp)) for (const [k, s] of Object.entries(m)) { tot += s; por[k] = (por[k] || 0) + s; if (hoje - Date.parse(d) < 7 * 864e5) sem += s; }
+  const nomes = { ouvir: 'Ouvir', ler: 'Ler', falar: 'Falar', fluencia: 'Fluência', foco: 'Revisão e aulas' }, ds = seguidos();
+  return `<div class="gdedic"><b>Sua dedicação</b><p><b>${fmtH(tot)}</b> de estudo no total · <b>${fmtH(sem)}</b> nos últimos 7 dias${ds ? ` · <b>${ds}</b> dia${ds > 1 ? 's' : ''} seguido${ds > 1 ? 's' : ''}` : ''}</p>
+    ${tot ? `<ul>${Object.entries(nomes).map(([k, n]) => `<li><span>${n}</span><span class="gpbar"><i style="width:${Math.round((por[k] || 0) / tot * 100)}%"></i></span><small>${fmtH(por[k] || 0)}</small></li>`).join('')}</ul>` : ''}
+    <p class="muted">Conta só o tempo estudando de verdade: app aberto e parado, ou vídeos na aba Legendas, não entram.</p></div>`;
+}
 const horasTotal = () => Object.values(st.tempo || {}).reduce((s, d) => s + Object.values(d).reduce((a, b) => a + b, 0), 0) / 3600;
 
 // Ordem do estudo guiado: lembrar (retrieval) → entender (input: ler, depois ouvir as mesmas palavras)
@@ -202,7 +212,7 @@ function materia(k) {
   return {
     foco: n || nr ? `Revisar ${[nr && `${nr} regra${nr > 1 ? 's' : ''}`, n && `${n} palavra${n > 1 ? 's' : ''}`].filter(Boolean).join(' e ')}${aula ? ' e depois ' + aula : ''}` : aula ? aula[0].toUpperCase() + aula.slice(1) : 'Revisar o vocabulário',
     ler: pn ? `Primeiros passos: lição “${pn.title}”` : t ? `Texto “${t.title}”${st.done[t.id] ? ' (reler)' : ''}. As palavras novas dele entram na sua revisão de amanhã` : 'Um texto da Biblioteca',
-    ouvir: t ? `Ouvir a narração de “${t.title}” do começo ao fim${window.desktop ? '. Depois, se quiser, um vídeo na aba Legendas' : ''}` : 'Ouvir a narração de um texto',
+    ouvir: t ? `Ouvir a narração de “${t.title}” do começo ao fim` : 'Ouvir a narração de um texto',
     falar: a.tema === 'texto' && t ? `Conversar com o Doxie sobre “${t.title}”` : `Conversa: ${TEMAS[a.tema][0]}`,
     fluencia: f ? `Repetir frases de “${f.title}”${f !== t ? ', o texto de ontem' : ''}` : 'Repetir frases do seu nível',
   }[k];
@@ -384,7 +394,7 @@ function renderBanner() {
   const [k, nome] = ORDEM[i], m = planoAtual()[k], f = minHoje(k);
   const antes = passoVisto, acabou = antes !== null && antes < i && passoFeito(ORDEM[antes][0]); // acabou de concluir um passo
   passoVisto = i;
-  const aqui = { foco: ['vReview', 'vGram', 'vStart', 'vVocab'], ler: ['vRead'], ouvir: ['vRead', 'vSubs'], falar: ['vFalar'], fluencia: ['vFalar', 'vRead'] }[k].includes(v)
+  const aqui = { foco: ['vReview', 'vGram', 'vStart', 'vVocab'], ler: ['vRead'], ouvir: ['vRead'], falar: ['vFalar'], fluencia: ['vFalar', 'vRead'] }[k].includes(v)
     && (v !== 'vFalar' || (falarModo === 'shadow') === (k === 'fluencia'));
   b.innerHTML = `<span>${acabou ? `✓ <b>${ORDEM[antes][1]}</b> feito! Próximo: ` : pulado(k) ? 'Ficou faltando: ' : `Passo ${i + 1} de ${ORDEM.length}: `}<b>${nome}</b> <small>${Math.min(f, m)}/${m} min${faltam().length > 1 ? ` · faltam ${faltam().length} matérias hoje` : ''}</small></span>
     ${aqui && !acabou ? '' : `<button data-gb="ir" class="primary">${acabou ? 'Vamos' : 'Ir para esse passo'}</button>`}<button data-gb="pular">Não posso agora</button><button data-gb="x" aria-label="Esconder a barra">✕</button>`;
@@ -409,7 +419,7 @@ function renderPlano() {
         <span class="gpmin">${ok ? `✓ feito <small>${f} min</small>` : `${Math.min(f, 999)}/${m} min`}</span><button class="gir" data-passo="${k}" ${ok ? 'data-refazer="1" title="Fazer de novo a matéria de hoje"' : ''}>${ok ? '↺ Refazer' : 'Fazer agora'}</button></div>`; }).join('')}
     ${guiaOn() ? caminho() : ''}
     ${typeof cartaoNivel === 'function' ? cartaoNivel() : ''}
-    <p class="muted">O app mede o tempo sozinho enquanto você usa cada parte. Total estudado no Doxie: <b>${horasTotal().toFixed(1).replace('.', ',')} h</b>.</p>`;
+    ${dedicacao()}`;
 }
 function renderPlanoMini() {
   const el = $('planoMini'); if (!el || !$('vLib').classList.contains('on')) return;
