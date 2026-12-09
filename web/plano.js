@@ -51,6 +51,7 @@ setInterval(() => {
   const a = atividade(); if (!Object.keys(a).length) return;
   st.tempo ||= {}; const d = st.tempo[dia()] ||= {};
   for (const [k, w] of Object.entries(a)) d[k] = (d[k] || 0) + PASSO * w;
+  if (!a.extra && st.tempoNivel) st.tempoNivel[nivelDe()] = (st.tempoNivel[nivelDe()] || 0) + PASSO; // horas de cada nível
   const pa = passoAtual(); // avisa o lembrete do PC: hoje já estudou, e o que ainda falta
   if (lembAvisou !== dia() + pa) { lembAvisou = dia() + pa; lembSync(); }
   if (Date.now() - salvou > 30000) { save(); salvou = Date.now(); }
@@ -64,14 +65,41 @@ const planoAtual = () => PLANOS[st.plano] || PLANOS[40];
 const totalHoje = () => Object.keys(TIPOS).reduce((s, k) => s + Math.min(minHoje(k), planoAtual()[k]), 0);
 // Dedicação: só o tempo de estudo de verdade (app em uso, narração ou microfone ligados), por habilidade
 const fmtH = seg => seg < 3600 ? Math.round(seg / 60) + ' min' : (seg / 3600).toFixed(1).replace('.', ',') + ' h';
+// horas de estudo guiado por nível (referência das estimativas usadas para o Quadro Europeu, CEFR); quem decide a
+// subida continua sendo a avaliação, as horas mostram se o ritmo está de acordo
+const HORAS_NIVEL = { A1: 100, A2: 100, B1: 200, B2: 200, C1: 200, C2: 200 };
+function periodos(tp, hoje = dia()) {
+  const seg = new Date(hoje + 'T12:00'); seg.setDate(seg.getDate() - (seg.getDay() + 6) % 7); // segunda-feira desta semana
+  const ini = seg.toISOString().slice(0, 10), r = { hoje: [0, 0], semana: [0, 0], mes: [0, 0], ano: [0, 0], total: [0, 0], d30: 0 };
+  for (const [d, m] of Object.entries(tp)) for (const [k, v] of Object.entries(m)) {
+    const c = k === 'extra' ? 1 : 0, em = { hoje: d === hoje, semana: d >= ini && d <= hoje, mes: d.slice(0, 7) === hoje.slice(0, 7), ano: d.slice(0, 4) === hoje.slice(0, 4), total: true };
+    for (const p in em) if (em[p]) r[p][c] += v;
+    if (!c && Date.parse(hoje) - Date.parse(d) < 30 * 864e5) r.d30 += v;
+  }
+  return r;
+}
+{ const p = periodos({ '2026-12-07': { ler: 60 }, '2026-12-06': { ler: 30, extra: 10 }, '2026-11-30': { ouvir: 5 } }, '2026-12-08');
+  console.assert(p.semana[0] === 60 && p.mes[0] === 90 && p.mes[1] === 10 && p.total[0] === 95 && p.hoje[0] === 0, 'periodos'); }
 function dedicacao() {
-  const tp = st.tempo || {}, hoje = Date.parse(dia()), por = {}; let tot = 0, sem = 0;
-  for (const [d, m] of Object.entries(tp)) for (const [k, s] of Object.entries(m)) { por[k] = (por[k] || 0) + s; if (k === 'extra') continue; tot += s; if (hoje - Date.parse(d) < 7 * 864e5) sem += s; }
-  const nomes = { ouvir: 'Ouvir', ler: 'Ler', falar: 'Falar', fluencia: 'Fluência', foco: 'Revisão e aulas' }, ds = seguidos();
-  return `<div class="gdedic"><b>Sua dedicação</b><p><b>${fmtH(tot)}</b> de estudo no total · <b>${fmtH(sem)}</b> nos últimos 7 dias${ds ? ` · <b>${ds}</b> dia${ds > 1 ? 's' : ''} seguido${ds > 1 ? 's' : ''}` : ''}</p>
-    ${por.extra ? `<p>+ <b>${fmtH(por.extra)}</b> de horas extracurriculares (vídeos com legenda e textos fora do plano)</p>` : ''}
+  const tp = st.tempo || {}, por = {}, nv = nivelDe(), meta = +(st.plano || 40), p = periodos(tp);
+  for (const m of Object.values(tp)) for (const [k, v] of Object.entries(m)) por[k] = (por[k] || 0) + v;
+  const tot = p.total[0], ds = seguidos();
+  if (!st.tempoNivel) { st.tempoNivel = tot ? { [nv]: tot } : {}; save(); } // tempo de antes disto fica no nível atual
+  const hn = (st.tempoNivel[nv] || 0) / 3600, alvo = HORAS_NIVEL[nv] || 200, falta = Math.max(0, alvo - hn);
+  // ritmo: média dos últimos 30 dias (ou desde o primeiro dia de estudo, para quem começou agora)
+  const dias = Math.min(30, Math.floor((Date.parse(dia()) - Date.parse(Object.keys(tp).sort()[0] || dia())) / 864e5) + 1), ritmo = p.d30 / dias / 60;
+  const meses = m => { const d = falta * 60 / m; return d < 45 ? Math.ceil(d) + ' dias' : d < 730 ? Math.round(d / 30) + ' meses' : Math.round(d / 365) + ' anos'; };
+  const nomes = { ouvir: 'Ouvir', ler: 'Ler', falar: 'Falar', fluencia: 'Fluência', foco: 'Revisão e aulas' };
+  const linha = (n, [e, x], m) => `<tr><th>${n}</th><td><b>${fmtH(e)}</b>${m ? ` <small>de ${fmtH(m * 60)}</small>` : ''}</td><td>${x ? '+ ' + fmtH(x) : ''}</td></tr>`;
+  return `<div class="gdedic"><b>Sua dedicação</b>${ds ? ` <small>${ds} dia${ds > 1 ? 's' : ''} seguido${ds > 1 ? 's' : ''}</small>` : ''}
+    <table><thead><tr><td></td><th>Estudo do plano</th><th>Extracurricular</th></tr></thead><tbody>
+    ${linha('Hoje', p.hoje, meta)}${linha('Esta semana', p.semana, meta * 7)}${linha('Este mês', p.mes)}${linha('Este ano', p.ano)}${linha('Total', p.total)}</tbody></table>
+    <p><b>No ${nv}:</b> ${fmtH(hn * 3600)} de cerca de ${alvo} h de estudo recomendadas para o nível.</p>
+    <span class="gpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${alvo}" aria-valuenow="${Math.round(hn)}" aria-label="Horas no nível"><i style="width:${Math.min(100, hn / alvo * 100)}%"></i></span>
+    <p>${!falta ? 'Você já cumpriu as horas do nível. Agora é fixar o conteúdo e fazer a avaliação.'
+      : `${ritmo >= 1 ? `No seu ritmo ${dias < 30 ? 'até agora' : 'dos últimos 30 dias'} (~${Math.round(ritmo)} min por dia), faltam uns <b>${meses(ritmo)}</b>. ` : ''}Cumprindo a meta de ${meta} min por dia, faltam uns <b>${meses(meta)}</b>.`}</p>
     ${tot ? `<ul>${Object.entries(nomes).map(([k, n]) => `<li><span>${n}</span><span class="gpbar"><i style="width:${Math.round((por[k] || 0) / tot * 100)}%"></i></span><small>${fmtH(por[k] || 0)}</small></li>`).join('')}</ul>` : ''}
-    <p class="muted">Conta só o tempo estudando de verdade: app aberto e parado não entra. As horas extracurriculares não contam nas metas do dia.</p></div>`;
+    <p class="muted">Conta só o tempo estudando de verdade: app aberto e parado não entra. Extracurricular são os vídeos com legenda e os textos fora do plano; não contam nas metas do dia nem nas horas do nível.</p></div>`;
 }
 const horasTotal = () => Object.values(st.tempo || {}).reduce((s, d) => s + Object.values(d).reduce((a, b) => a + b, 0), 0) / 3600;
 
