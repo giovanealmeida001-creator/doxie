@@ -131,7 +131,7 @@ function vdTick() {
   let lo = 0, hi = VD.segs.length - 1, k = -1;
   while (lo <= hi) { const m = (lo + hi) >> 1; if (VD.segs[m].s <= t + 0.05) { k = m; lo = m + 1; } else hi = m - 1; }
   const seg = VD.segs[k], show = seg && t <= seg.e + 0.8 ? k : -1; // fica mais um pouquinho depois da fala, para dar tempo de ler
-  if (show === VD.cur) return;
+  if (show === VD.cur || VD.mira) return; // mouse em cima da legenda: ela não troca embaixo do clique
   VD.cur = show;
   const s = VD.segs[show];
   $('vdSub').innerHTML = s ? `<span class="s" data-src="${esc(`Vídeo · ${VD.name} ${clock(s.s)}`)}">${wordsHtml(s.text)}</span>${VD.trOn ? '<div class="vdtr"></div>' : ''}` : '';
@@ -151,7 +151,10 @@ async function vdTr(s) {
 }
 
 // Clicar numa palavra da legenda pausa o vídeo (a tradução abre pelo mesmo balão da Biblioteca)
-$('vdSub').addEventListener('click', e => { if (e.target.classList.contains('w')) vdPause(); });
+// pausa já no apertar do botão: se esperasse o clique, a frase podia trocar no meio e o clique caía no vazio
+$('vdSub').addEventListener('mousedown', e => { if (e.target.classList.contains('w')) vdPause(); });
+$('vdSub').addEventListener('mouseenter', () => { VD.mira = true; });
+$('vdSub').addEventListener('mouseleave', () => { VD.mira = false; });
 $('vdList').addEventListener('click', e => {
   const b = e.target.closest('[data-a="seek"]'); if (!b) return;
   vdSeek(+b.closest('.lgl').dataset.t);

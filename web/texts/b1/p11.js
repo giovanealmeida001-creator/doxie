@@ -1,0 +1,91 @@
+// Textos extras, nível B1 (parte 11: textos 89–96).
+(window.LIB ||= {});
+(LIB.B1 ||= []).push(
+{ id: 'b1-89', aula: 'relative-clauses', title: 'The Man Who Fixed Everything', text:
+`In the town where I grew up, there was a man who could fix anything. His name was Seu Valdemar, and he had a tiny workshop that smelled of oil and old coffee. People brought him radios that didn't work, clocks that had stopped and bicycles that nobody else wanted to touch.
+His workshop was a place where time moved differently. There were shelves which were full of strange pieces, and a cat that slept on top of an old television. Seu Valdemar was a man who never hurried. He listened to every machine as if it were telling him a story.
+When I was ten, I broke the music box that my grandmother had given me. It was the only thing that I had from her, because she had died the year before. I took it to Seu Valdemar, crying. He looked at the pieces, which were all over my hands, and said, "Come back on Saturday."
+On Saturday, the music box was on his table. It looked exactly like before, and when I opened it, it played the song that my grandmother used to sing. I asked him how much it cost. He said that the payment was a drawing, which I had to make for his wall. I drew him and his cat, and he put it next to the door.
+Seu Valdemar died many years ago, and the workshop is now a phone shop where they sell cases and chargers. Nobody repairs things there. But sometimes, when I walk past, I remember the man who taught me that broken things, like people, often just need someone who has the patience to listen.`,
+vocab: { workshop: 'oficina', smelled: 'cheirava', shelves: 'prateleiras', hurried: 'tinha pressa', payment: 'pagamento', drawing: 'desenho', repairs: 'conserta', patience: 'paciência', chargers: 'carregadores', pieces: 'peças' },
+expr: { 'as if it were': 'como se estivesse', 'all over': 'espalhadas por', 'walk past': 'passo em frente' },
+scenes: ['an old repairman in a tiny workshop full of old radios, clocks and bicycles', 'a cozy messy workshop with shelves of strange pieces and a cat sleeping on an old television', 'a crying ten-year-old giving pieces of a broken music box to an old repairman', 'a child opening a repaired music box on a workbench, the old man smiling', 'a modern phone shop on a small town street, an adult remembering the past'],
+narrator: 'f', dialogue: { 'Come back on Saturday': 'm' } },
+
+{ id: 'b1-90', aula: 'passive-voice', title: 'The Story of a Chocolate Bar', text:
+`Last month, our class visited a chocolate factory, and I learned that a simple chocolate bar has a very long story. Before it is sold in a supermarket, it is touched by hundreds of hands in several countries. I will never look at a chocolate bar the same way again.
+Everything starts with the cocoa tree. Most cocoa is grown in West Africa and South America, in hot and humid places. The fruits are cut from the trees by hand, because the trees are too delicate for machines. Then the seeds are removed and left in the sun for about a week.
+After that, the dry seeds are put in big bags and sent by ship to factories around the world. At the factory we visited, the seeds are roasted at high temperatures, which gives the chocolate its smell. The whole building was filled with that smell, and our teacher said she was going to faint with happiness.
+Next, the seeds are crushed and mixed with sugar and milk. The mixture is stirred for many hours until it becomes smooth. Finally, the chocolate is poured into molds, cooled and wrapped in paper. Our guide told us that eighty thousand bars are produced in that factory every day.
+At the end of the visit, we were given a free bar each. But the guide also told us something that made me think. Many cocoa farmers are paid very little, and some of them have never tasted chocolate. Since that day, I try to buy chocolate that is produced in a fair way, even if it is a little more expensive.`,
+vocab: { factory: 'fábrica', cocoa: 'cacau', humid: 'úmidos', delicate: 'delicadas', seeds: 'sementes', roasted: 'torradas', crushed: 'moídas', stirred: 'mexida', smooth: 'lisa', molds: 'formas', wrapped: 'embrulhado', farmers: 'agricultores' },
+expr: { 'by hand': 'à mão', 'the same way': 'do mesmo jeito', 'in a fair way': 'de forma justa' },
+scenes: ['a class of students visiting a chocolate factory with a guide', 'workers cutting cocoa fruits from trees by hand in a hot humid forest', 'big bags of cocoa seeds being loaded onto a ship, a factory roasting seeds', 'melted chocolate being stirred and poured into molds in a factory', 'students holding free chocolate bars, one thinking about a cocoa farmer'],
+narrator: 'm' },
+
+{ id: 'b1-91', aula: 'present-perfect', title: 'The Neighborhood Group', text:
+`Two years ago, my street was a place where nobody knew anybody. People said good morning in the elevator, but that was all. Then, one day, a young woman called Fernanda created a message group for the neighbors. Since then, a lot of things have changed.
+At first, the group was only for complaints. Someone's dog has barked all night. Someone has parked in the wrong place again. But slowly, people started to use it for other things. Someone has lost a cat, and ten people have gone out to look for it. Someone has made too much soup, and three families have eaten it.
+In two years, we have organized four street parties and a market where people sell old things. The children have painted a mural on the wall of the bakery. A retired teacher has started giving free math lessons on Saturday mornings. I have never seen so many people in our street at the same time.
+I have learned the names of more than fifty neighbors. I have discovered that the quiet man on the third floor plays the saxophone, and that the old lady across the street has been to Antarctica. My children have made friends with kids they never noticed before, even though they have lived next door for years.
+Of course, the group has its problems. People have argued about politics, and someone has posted three hundred photos of their cat. But Fernanda has always kept the peace. Last week, we gave her a cake with the words: thank you for turning a street into a neighborhood. She cried, and so did half of the street.`,
+vocab: { elevator: 'elevador', complaints: 'reclamações', barked: 'latiu', organized: 'organizamos', mural: 'mural', retired: 'aposentado', saxophone: 'saxofone', Antarctica: 'Antártida', argued: 'discutiram', posted: 'postou', peace: 'paz' },
+expr: { 'next door': 'ao lado', 'kept the peace': 'manteve a paz', 'made friends with': 'fizeram amizade com' },
+scenes: ['neighbors in an elevator ignoring each other on a city street', 'neighbors searching a street together for a lost cat at night', 'children painting a colorful mural on a bakery wall during a street party', 'a quiet man playing saxophone on a balcony while neighbors listen', 'neighbors giving a cake to a young woman who is crying with happiness'],
+narrator: 'f' },
+
+{ id: 'b1-92', aula: 'perfect-vs-past', title: 'The Old Bicycle', text:
+`I have had the same bicycle for twenty-two years. My father gave it to me on my twelfth birthday, and I rode it to school every day until I finished high school. It is red, heavy and very old, and my friends have always laughed at it.
+That bicycle has been with me through everything. I learned to ride it in a park near my grandmother's house, and I fell off at least twenty times that first week. When I was sixteen, I rode it for three hours to see a girl I liked. She didn't want to see me, and I rode back home in the rain.
+In my twenties, I moved to three different cities, and the bicycle came with me every time. It has crossed the country twice in the back of moving trucks. It has lost two wheels, one seat and countless tires, but the frame has never broken.
+Last year, a thief stole it from in front of the library. I was devastated. I reported it to the police, but they didn't take it seriously. I put posters all over the neighborhood, and I checked online markets every night for weeks. My wife said I should buy a new one, but I couldn't.
+Then, three months later, I saw it. A teenager was riding it near the bus station. I ran after him and explained everything. He said he had bought it for fifty reais from a man in the street. I offered him a hundred, and he accepted. I have ridden it to work every day since then, and I have bought a very big lock.`,
+vocab: { heavy: 'pesada', crossed: 'atravessou', trucks: 'caminhões', wheels: 'rodas', countless: 'incontáveis', tires: 'pneus', frame: 'quadro', thief: 'ladrão', devastated: 'arrasado', seriously: 'a sério', lock: 'cadeado' },
+expr: { 'fell off': 'caí', 'take it seriously': 'levar a sério', 'ran after': 'corri atrás de' },
+scenes: ['a father giving a red bicycle to a twelve-year-old on his birthday', 'a sixteen-year-old riding a red bicycle home in the rain, looking sad', 'an old red bicycle in the back of a moving truck full of boxes', 'a sad man putting stolen bicycle posters on a lamp post', 'a man talking to a teenager riding his old red bicycle near a bus station'],
+narrator: 'm' },
+
+{ id: 'b1-93', aula: 'for-since-just-already-yet', title: 'Waiting for the Results', text:
+`I took the university entrance exam three weeks ago, and I have been nervous since the day I finished it. The results are coming out today at noon. It is eleven o'clock now, and I have already checked the website about forty times. Nothing has appeared yet.
+I have wanted to study medicine since I was seven. That was the year my little brother was in hospital for a month, and I watched the doctors working day and night. I have studied for this exam for two years. I haven't been to a party since last Christmas, and I have already forgotten what a free weekend feels like.
+My mother has just called me for the third time. She hasn't said it, but I know she is more nervous than me. My father has already prepared a cake, which I think is a little optimistic. My brother, who is now fifteen and completely healthy, has just told me to relax, which is easy for him to say.
+My best friend Lia took the same exam. She has just sent me a message: have you seen anything yet? I haven't. She says she has already chosen a dress for the celebration party, even though she doesn't know if she has passed. Lia has always been more confident than me.
+It is twelve o'clock. I have just refreshed the page, and my hands are shaking. The list has finally appeared. I am looking for my name, letter by letter. And there it is. I have just read it three times to be sure. I have already called my mother, and I can hear her screaming through the phone. I haven't stopped smiling yet.`,
+vocab: { entrance: 'de ingresso', exam: 'prova', results: 'resultados', medicine: 'medicina', hospital: 'hospital', optimistic: 'otimista', healthy: 'saudável', celebration: 'comemoração', confident: 'confiante', refreshed: 'atualizei', shaking: 'tremendo' },
+expr: { 'coming out': 'saindo', 'day and night': 'dia e noite', 'letter by letter': 'letra por letra' },
+scenes: ['a nervous teenager checking a university results website at a desk at eleven o\'clock', 'a memory of a young child watching doctors work in a hospital room', 'a father preparing a cake in the kitchen while a teenage brother relaxes', 'a teenager reading a message from a confident friend on a phone', 'a teenager screaming with happiness in front of a laptop, phone in hand'],
+narrator: 'f' },
+
+{ id: 'b1-94', aula: 'past-continuous', title: 'The Wedding Speech', text:
+`When my best friend Rafael got married last year, he asked me to give a speech at the party. I spent weeks writing it. I practiced in front of the mirror, in the shower and while I was driving to work. By the day of the wedding, I knew every word by heart.
+The party was in a beautiful garden. The sun was setting, the musicians were playing soft music, and the guests were eating and laughing. Rafael and his new wife, Clara, were sitting at a long table decorated with white flowers. Everybody looked happy. I was trying not to look nervous.
+When the music stopped, I stood up and took the microphone. While I was walking to the front, I felt my phone vibrating in my pocket. My speech was on my phone. I ignored it and started talking. Everything was going well. People were laughing at the right moments, and Clara was smiling.
+Then something terrible happened. While I was telling the story of how Rafael and Clara met, the microphone stopped working. At the same moment, a strong wind started blowing, and the white flowers were flying everywhere. Someone screamed because a tablecloth was flying towards the cake.
+For a second, I didn't know what to do. Then I climbed onto a chair and shouted the rest of the speech. The guests were holding their glasses and their hats, and they were laughing like crazy. When I finished, they applauded for a long time. Rafael says it is the only wedding speech that people still talk about.`,
+vocab: { speech: 'discurso', mirror: 'espelho', setting: 'se pondo', guests: 'convidados', microphone: 'microfone', vibrating: 'vibrando', ignored: 'ignorei', blowing: 'soprando', tablecloth: 'toalha de mesa', applauded: 'aplaudiram' },
+expr: { 'by heart': 'de cor', 'got married': 'se casou', 'like crazy': 'como loucos' },
+scenes: ['a young man practicing a speech in front of a bathroom mirror', 'a wedding party in a beautiful garden at sunset, a couple at a table with white flowers', 'a nervous best man walking to the front with a microphone, guests laughing', 'a strong wind blowing white flowers and a tablecloth across a wedding garden', 'a man standing on a chair shouting a speech while guests hold their hats and laugh'],
+narrator: 'm' },
+
+{ id: 'b1-95', aula: 'first-conditional', title: 'The Exam Week', text:
+`Next week is the most important week of my school year. I have five exams in five days, and if I don't pass them, I will have to repeat the year. My parents have been very supportive, but my mother has made one thing clear: if I fail, I won't go to the beach with my friends in January.
+So I have made a plan. If I wake up at six every day, I will have two hours to study before school. If I study math in the morning and history in the evening, I won't get bored. And if I get tired, I will take a short walk around the block instead of looking at my phone.
+My friend Duda thinks my plan is too strict. "If you study that much, your brain will explode," she said yesterday. "If you don't rest, you will forget everything." She has a point. Last year, I studied all night before the biology exam and I fell asleep during the test.
+So I have changed a few things. If I finish my study goals for the day, I will watch one episode of my favorite series. If I feel stressed, I will call my grandmother, who always makes me laugh. And on Saturday, if everything goes well, I will go to the cinema with Duda.
+I am still nervous, of course. But I have realized something important. If I do my best, I will be happy with the results, whatever they are. And if I don't pass one exam, it won't be the end of the world. My teacher always says that a test only shows what you know on one day, not who you are.`,
+vocab: { repeat: 'repetir', supportive: 'compreensivos', strict: 'rígido', brain: 'cérebro', explode: 'explodir', rest: 'descansar', biology: 'biologia', goals: 'metas', episode: 'episódio', stressed: 'estressado' },
+expr: { 'made one thing clear': 'deixou uma coisa clara', 'She has a point': 'Ela tem razão', 'the end of the world': 'o fim do mundo' },
+scenes: ['a teenager looking at a calendar with five exams marked in red', 'a teenager studying math at a desk at six in the morning', 'two teenage friends talking seriously in a school corridor', 'a teenager on the phone laughing with a grandmother', 'a calm teenager entering an exam room with a smile'],
+narrator: 'f', dialogue: { 'If you study that much, your brain will explode,': 'f2', 'If you don\'t rest, you will forget everything': 'f2' } },
+
+{ id: 'b1-96', aula: 'second-conditional', title: 'The Invisible Day', text:
+`Last week, our English teacher gave us an unusual homework task. We had to answer one question: what would you do if you were invisible for one day? I thought it was a silly question, but when we read our answers in class, I discovered a lot about my classmates.
+Pedro, who always sits at the back, said that if he were invisible, he would go to the stadium and watch his favorite team from the field. He would stand next to the goalkeeper during the penalties. Everybody laughed, but I could see he had really thought about it.
+Júlia had a more serious answer. She said that if she could be invisible, she would follow her mother to work. Her mother is a nurse who works at night, and Júlia never sees her during the week. If she saw her mother at work, she would understand her better. The class was very quiet after that.
+Some answers were funny. Lucas said that if he were invisible, he would eat all the cakes in the bakery without paying. Bia would sit in the teachers' room to hear what they say about us. Our teacher laughed and said that if Bia heard those conversations, she would probably be very bored.
+When it was my turn, I was nervous. I said that if I were invisible, I wouldn't do anything special. I would just walk around the city and watch people, because when nobody sees you, you can see everybody. My teacher smiled and said it was the most interesting answer. I still don't know if she was serious.`,
+vocab: { unusual: 'incomum', homework: 'lição de casa', invisible: 'invisível', classmates: 'colegas de sala', stadium: 'estádio', goalkeeper: 'goleiro', penalties: 'pênaltis', nurse: 'enfermeira', bakery: 'padaria', bored: 'entediada' },
+expr: { 'at the back': 'no fundo', 'my turn': 'a minha vez', 'walk around': 'andar por' },
+scenes: ['an English teacher writing a question on the board for a curious class', 'a boy imagining himself invisible next to a goalkeeper in a stadium', 'a girl imagining following her nurse mother through a hospital at night', 'a boy imagining eating cakes in a bakery, the class laughing', 'a teenager walking invisibly through a busy city street watching people'],
+narrator: 'm' },
+);

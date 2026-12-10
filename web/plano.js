@@ -25,7 +25,7 @@ for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventList
 function atividade() {
   const v = document.querySelector('.view.on')?.id, ativo = Date.now() - ultimoGesto < 60000;
   const narrando = !player.paused;
-  if (document.hidden || pausado()) return {};
+  if (document.hidden) return {};
   if (v === 'vRead' && cur && guiaOn() && ![st.agenda?.texto, st.agenda?.flu].includes(cur.t.id)) return narrando || ativo ? { extra: 1 } : {};
   if (v === 'vRead' && cur) { const rel = st.done[cur.t.id]; if (narrando) return ouvirTudo ? { ouvir: 1 } : rel ? { fluencia: 1 } : { ler: 0.5, ouvir: 0.5 }; return ativo ? (rel ? { fluencia: 1 } : { ler: 1 }) : {}; }
   // vídeos com legenda (aba Legendas, PC) e textos fora do plano do dia: horas extracurriculares, à parte das metas
@@ -60,22 +60,65 @@ setInterval(() => {
 }, PASSO * 1000);
 addEventListener('beforeunload', () => save());
 
-// Relógio de estudo no topo: o tempo que o app já conta sozinho, à vista, com pausa (pausa vale só para hoje)
-const pausado = () => st.pausa === dia();
-const minTotalHoje = () => Math.floor(Object.values((st.tempo || {})[dia()] || {}).reduce((a, b) => a + b, 0) / 60);
-const fmtMin = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '');
-function renderRelogio() {
-  let el = $('relogio');
-  if (!el) { el = document.createElement('button'); el.id = 'relogio'; el.className = 'relogio'; document.body.append(el);
-    el.onclick = () => { st.pausa = pausado() ? null : dia(); save(); renderRelogio(); }; }
-  const p = pausado(), m = minTotalHoje(), meta = +st.plano || 40;
-  el.classList.toggle('pausa', p);
-  el.innerHTML = p ? '⏸ <span>Pausado</span>' : `⏱ <b>${fmtMin(m)}</b><span> de ${fmtMin(meta)}</span>`;
-  el.title = p ? 'Tempo de estudo pausado. Toque para voltar a contar.' : 'Tempo de estudo de hoje (conta sozinho enquanto você estuda). Toque para pausar.';
-  el.setAttribute('aria-label', p ? 'Tempo de estudo pausado. Voltar a contar' : `Estudou ${fmtMin(m)} de ${fmtMin(meta)} hoje. Pausar a contagem`);
+// Timer e cronômetro comuns no topo (como o do Google), para quem quiser controlar o próprio tempo.
+// O tempo de estudo do plano continua sendo contado sozinho, à parte disto.
+const RL = { modo: 'timer', dur: 300, fim: 0, resta: 300, ini: 0, acum: 0, roda: false, tique: 0, tocou: false };
+const fmtRel = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60, p = n => String(n).padStart(2, '0');
+  return (h ? h + ':' + p(m) : p(m)) + ':' + p(x); };
+console.assert(fmtRel(0) === '00:00' && fmtRel(90) === '01:30' && fmtRel(3725) === '1:02:05', 'fmtRel');
+// '25' = 25 min, '1:30' = 1 min 30 s, '1:00:00' = 1 hora
+const rlLe = t => { const p = String(t).trim().split(/[:.,h ]+/).filter(Boolean).map(Number); if (!p.length || p.some(isNaN)) return null;
+  return p.length === 1 ? p[0] * 60 : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 3600 + p[1] * 60 + p[2]; };
+console.assert(rlLe('25') === 1500 && rlLe('1:30') === 90 && rlLe('1:00:00') === 3600 && rlLe('x') === null, 'rlLe');
+const rlSeg = () => RL.modo === 'timer' ? (RL.roda ? (RL.fim - Date.now()) / 1000 : RL.resta) : (RL.acum + (RL.roda ? Date.now() - RL.ini : 0)) / 1000;
+function rlBip() { try { const c = new AudioContext(); for (let i = 0; i < 3; i++) { const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = 880; g.gain.setValueAtTime(.25, c.currentTime + i * .45); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + i * .45 + .35);
+  o.connect(g).connect(c.destination); o.start(c.currentTime + i * .45); o.stop(c.currentTime + i * .45 + .4); } setTimeout(() => c.close(), 2000); } catch {} }
+function rlPara() { if (RL.modo === 'timer') RL.resta = Math.max(0, rlSeg()); else RL.acum += Date.now() - RL.ini; RL.roda = false; clearInterval(RL.tique); }
+function rlDesenha() {
+  let s = rlSeg();
+  if (RL.modo === 'timer' && RL.roda && s <= 0) { rlPara(); RL.resta = 0; RL.tocou = true; rlBip(); s = 0; }
+  const txt = RL.modo === 'timer' ? fmtRel(Math.ceil(s)) : fmtRel(Math.floor(s));
+  const el = $('relogio'), pn = $('rlPainel');
+  el.innerHTML = RL.roda || RL.tocou || (RL.modo === 'timer' ? RL.resta !== RL.dur : RL.acum) ? `⏱ <b>${txt}</b>` : '⏱';
+  el.classList.toggle('pausa', RL.tocou);
+  el.setAttribute('aria-label', 'Timer e cronômetro' + (RL.roda ? ', ' + txt : ''));
+  if (!pn) return;
+  const num = pn.querySelector('.rlNum'); num.readOnly = RL.roda || RL.modo !== 'timer'; if (document.activeElement !== num) num.value = txt;
+  pn.querySelector('.rlPlay').textContent = RL.roda ? '❚❚' : '▶';
+  pn.querySelector('.rlPlay').setAttribute('aria-label', RL.roda ? 'Pausar' : 'Começar');
+  pn.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === RL.modo));
+  pn.querySelector('.rlMais').hidden = RL.modo !== 'timer';
 }
-console.assert(fmtMin(5) === '5 min' && fmtMin(60) === '1 h' && fmtMin(125) === '2 h 05', 'fmtMin');
-renderRelogio(); setInterval(renderRelogio, PASSO * 1000);
+function rlAbre() {
+  let pn = $('rlPainel'); if (pn) { pn.remove(); return; }
+  RL.tocou = false;
+  pn = document.createElement('div'); pn.id = 'rlPainel'; pn.className = 'rlPainel'; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Timer e cronômetro');
+  pn.innerHTML = `<div class="rlModos"><button data-modo="timer">Timer</button><button data-modo="crono">Cronômetro</button></div>
+    <input class="rlNum" inputmode="numeric" autocomplete="off" aria-label="Tempo do timer: digite os minutos, ou minutos:segundos" title="Toque e digite o tempo (ex.: 25 ou 1:30)">
+    <div class="rlMais">${Object.keys(PLANOS).map(m => `<button data-min="${m}">${m < 60 ? m + ' min' : m === '60' ? '1 h' : (m / 60 + ' h').replace('.', ',')}</button>`).join('')}</div>
+    <div class="rlBotoes"><button class="rlPlay primary"></button><button class="rlZera" aria-label="Zerar">↺</button></div>
+    <p class="rlLegenda">Caso queira fazer um controle do seu tempo</p>`;
+  document.body.append(pn);
+  const num = pn.querySelector('.rlNum');
+  num.onfocus = () => { if (!num.readOnly) num.select(); };
+  num.onchange = () => { const v = rlLe(num.value); if (v > 0) { RL.resta = RL.dur = Math.min(v, 99 * 3600); RL.tocou = false; } num.blur(); rlDesenha(); };
+  num.onkeydown = e => { if (e.key === 'Enter') num.onchange(); };
+  pn.onclick = e => { const b = e.target.closest('button'); if (!b) return; RL.tocou = false;
+    if (b.dataset.modo && b.dataset.modo !== RL.modo) { if (RL.roda) rlPara(); RL.modo = b.dataset.modo; }
+    if (b.dataset.min) { if (RL.roda) rlPara(); RL.resta = RL.dur = b.dataset.min * 60; }
+    if (b.classList.contains('rlPlay')) {
+      if (RL.roda) rlPara();
+      else if (RL.modo === 'crono' || RL.resta > 0) { RL.roda = true; if (RL.modo === 'timer') RL.fim = Date.now() + RL.resta * 1000; else RL.ini = Date.now(); RL.tique = setInterval(rlDesenha, 250); }
+    }
+    if (b.classList.contains('rlZera')) { if (RL.roda) rlPara(); if (RL.modo === 'timer') RL.resta = RL.dur; else RL.acum = 0; }
+    rlDesenha(); };
+  rlDesenha();
+}
+{ const el = document.createElement('button'); el.id = 'relogio'; el.className = 'relogio'; el.title = 'Timer e cronômetro'; el.onclick = rlAbre; document.body.append(el);
+  addEventListener('pointerdown', e => { const pn = $('rlPainel'); if (pn && !pn.contains(e.target) && !el.contains(e.target)) pn.remove(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') $('rlPainel')?.remove(); });
+  rlDesenha(); }
 
 const minHoje = k => Math.floor(((st.tempo || {})[dia()]?.[k] || 0) / 60);
 const planoAtual = () => PLANOS[st.plano] || PLANOS[40];
@@ -142,6 +185,9 @@ function novaRodada() {
   const a = agenda(), base = Object.fromEntries(Object.keys(TIPOS).map(k => [k, minHoje(k)]));
   st.agenda = null; const n = agenda(); // texto e aula já feitos saem da escolha: vem o próximo da trilha
   Object.assign(n, { rodada: (a.rodada || 1) + 1, base, flu: st.done[a.texto] ? a.texto : a.flu });
+  // a cada 3 rodadas, releitura: um texto já lido volta (ouvir e repetir de novo fixa mais e poupa textos inéditos)
+  const lidos = n.rodada % 3 === 0 ? (LIB[n.nivel] || []).filter(t => st.done[t.id] && ![a.texto, n.flu].includes(t.id)) : [];
+  if (lidos.length) { n.texto = lidos[(diaN() + n.rodada) % lidos.length].id; n.releitura = true; temaTexto(n); }
   if (n.tema === a.tema && n.tema !== 'texto') { const ts = Object.keys(TEMAS).filter(k => k !== 'livre' && k !== 'texto'); n.tema = ts[(ts.indexOf(a.tema) + 1) % ts.length]; }
   save(); renderBanner();
 }
@@ -237,7 +283,8 @@ function agenda() {
   const aulas = GRAMMAR.filter(l => l.level === nv), pend = aulas.filter(l => !st.done['g:' + l.id]);
   // o "texto da aula" (escrito para aquela regra, campo aula) ganha de qualquer texto da Biblioteca
   const prox = pend.slice(0, 3), daAula = lv.filter(t => !st.done[t.id] && prox.some(l => l.id === t.aula));
-  const textos = ult && !st.done[ult.id] ? [ult] : [...lv.filter(t => !st.done[t.id] && !t.aula).slice(0, 4), ...daAula];
+  // texto de aula já feita também entra (revisa a regra); antes ele só servia enquanto a aula estava pendente
+  const textos = ult && !st.done[ult.id] ? [ult] : [...lv.filter(t => !st.done[t.id] && (!t.aula || st.done['g:' + t.aula])).slice(0, 4), ...daAula];
   let par = [textos[0], pend[0], -1];
   for (const l of prox) for (const t of textos) { const n = t.aula === l.id ? 4 : Math.min(3, exemplos(l.id, t).length); if (n > par[2]) par = [t, l, n]; }
   let texto = par[0] || lv[diaN() % (lv.length || 1)], nova = par[1];

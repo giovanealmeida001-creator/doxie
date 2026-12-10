@@ -14,8 +14,10 @@ const WHISPER = 'http://127.0.0.1:8178', CTRL = 'http://127.0.0.1:8179';
 const RATE = 16000, FRAME = 320; // quadros de 20 ms
 
 // Mesma limpeza da legenda ao vivo: tira [Music], (risos), ♪ e as frases que o whisper inventa no silêncio
-const clean = t => t.replace(/\[[^\]]*\]|\([^)]*\)|♪+/g, ' ').replace(/\s+/g, ' ').trim();
-const junk = t => !t || /^(thank you|thanks for watching|you|bye)\.?!?$/i.test(t) || !/[a-z]/i.test(t);
+// Palavra com letra de outra escrita (看, ść, β…) é o whisper inventando no barulho: sai da legenda
+const ESTRANHA = /[^\x00-\x7F\u00C0-\u00FF\u2018\u2019\u201C\u201D\u2013\u2014\u2026]/;
+const clean = t => t.replace(/\[[^\]]*\]|\([^)]*\)|♪+/g, ' ').split(/\s+/).filter(w => !ESTRANHA.test(w)).join(' ').trim();
+const junk = t => !t || /^(thank you|thanks for watching|you|bye)\.?!?$/i.test(t) || /subscribe|like and share/i.test(t) || !/[a-z]/i.test(t);
 
 function wav(pcm) { // Int16 mono 16 kHz → WAV
   const h = Buffer.alloc(44), n = pcm.length * 2;
@@ -50,7 +52,7 @@ class Job {
     this.stop();
     this.src = src; this.ended = null; this.dur = src.dur || 0;
     const id = src.file ? `${src.file}|${fs.statSync(src.file).size}` : src.url;
-    const key = id + '|a' + (src.audio || 0); // cada faixa de áudio tem a sua legenda
+    const key = id + '|a' + (src.audio || 0) + '|v2'; // cada faixa de áudio tem a sua legenda; v2: transcritor mais preciso, refaz as antigas
     this.cache = path.join(cacheDir(this.app), crypto.createHash('sha1').update(key).digest('hex').slice(0, 16) + '.json');
     try { ({ segs: this.segs, done: this.done } = JSON.parse(fs.readFileSync(this.cache, 'utf8'))); } catch { this.segs = []; this.done = []; }
     if (src.url && !src.direct) this.input = await this.audioUrl(src.url);
@@ -81,7 +83,7 @@ class Job {
     const range = this.range = [from, from];
     this.done.push(range);
     const p = this.proc = spawn(FFMPEG, ['-nostdin', '-loglevel', 'error', '-ss', String(from), '-i', this.input, '-map', `0:a:${this.src.audio || 0}?`, '-vn', '-ac', '1', '-ar', String(RATE), '-f', 's16le', 'pipe:1'], { windowsHide: true });
-    let buf = new Int16Array(0), t0 = from, busy = false, closed = false;
+    let buf = new Int16Array(0), t0 = from, busy = false, closed = false, prev = null;
     const work = async () => {
       if (busy || this.proc !== p) return;
       busy = true;
@@ -92,9 +94,10 @@ class Job {
         // pulou para um trecho já transcrito: emenda e continua depois dele
         const next = this.done.find(x => x !== range && ph.s >= x[0] && ph.s < x[1]);
         if (next) { range[1] = Math.max(range[1], ph.s); this.merge(); return this.run(next[1]); }
-        const text = await this.transcribe(ph.pcm);
+        // a frase anterior vai junto como contexto (só se foi logo antes): a mesma palavra sai igual nas repetições
+        const text = await this.transcribe(ph.pcm, prev && ph.s - prev.e < 6 ? prev.text : '');
         if (this.proc !== p) return;
-        if (!junk(text)) { const seg = { s: +ph.s.toFixed(2), e: +ph.e.toFixed(2), text }; this.segs.push(seg); this.send('seg', seg); if (this.segs.length % 15 === 0) this.save(); }
+        if (!junk(text)) { const seg = prev = { s: +ph.s.toFixed(2), e: +ph.e.toFixed(2), text }; this.segs.push(seg); this.send('seg', seg); if (this.segs.length % 15 === 0) this.save(); }
         range[1] = ph.e; this.progress();
       }
       const used = r.value; t0 += used / RATE; buf = buf.slice(used); range[1] = Math.max(range[1], t0); this.progress();
@@ -125,9 +128,10 @@ class Job {
     this.send('progresso', { pronto, dur: this.dur, ate: this.range?.[1] || 0 });
   }
 
-  async transcribe(pcm) {
+  async transcribe(pcm, prompt) {
     const fd = new FormData();
     fd.append('file', new Blob([wav(pcm)], { type: 'audio/wav' }), 'f.wav'); fd.append('response_format', 'json'); fd.append('temperature', '0');
+    if (prompt) fd.append('prompt', prompt.slice(-200));
     for (let i = 0; i < 40; i++) { // o whisper pode estar ligando ainda
       try { const r = await fetch(WHISPER + '/inference', { method: 'POST', body: fd }); return clean((await r.json()).text || ''); }
       catch { await new Promise(r => setTimeout(r, 500)); }

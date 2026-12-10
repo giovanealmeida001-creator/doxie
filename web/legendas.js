@@ -203,7 +203,6 @@ async function floatClick(e) {
   LG.fsel = { term, ctx: line.textContent.trim(), kind: 'word', src: line.dataset.src };
   fp.hidden = false; // fica até a pessoa clicar no ✕
   fp.innerHTML = `<b>${esc(term)}</b> <span id="fTr">…</span><button data-a="say" aria-label="Ouvir">🔊</button><button data-a="know">Sei</button><button data-a="learn">Aprender</button><button data-a="close" class="fx" aria-label="Fechar">✕</button>`;
-  sayWord(term);
   const tr = await translate(term);
   if (LG.fsel?.term === term) { LG.fsel.meaning = tr; d.getElementById('fTr').textContent = tr; }
 }
@@ -225,7 +224,7 @@ for (const id of ['lgNow', 'lgLog', 'vdSub', 'vdList']) {
     }
     if (!e.target.classList.contains('w') || String(getSelection()).trim().includes(' ')) return;
     const word = bareWord(e.target.textContent), line = e.target.closest('.s');
-    if (word) openPop(word, line.textContent.trim(), e.target.getBoundingClientRect(), 'word', line.dataset.src);
+    if (word) openPop(word, line.textContent.trim(), e.target.getBoundingClientRect(), 'word', line.dataset.src, true);
   });
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('w')) e.target.click(); });
   el.addEventListener('mouseup', onSelect); // várias palavras selecionadas → traduz e salva a frase, igual à Biblioteca

@@ -356,7 +356,8 @@ function placePop(rect = popRect) {
   pop.style.top = (cabeAbaixo || rect.top - h - 8 < 8 ? rect.bottom + 8 : rect.top - h - 8) + scrollY + 'px';
 }
 // src: de onde veio (legenda); sem src, a palavra é do texto aberto na Biblioteca
-async function openPop(term, ctx, rect, kind, src) {
+// mudo: palavra da legenda de filme; a voz atrapalharia o filme, quem quiser ouvir clica no 🔊
+async function openPop(term, ctx, rect, kind, src, mudo) {
   sel = { term, ctx, kind, src };
   $('pTerm').textContent = term;
   const giria = kind === 'expr' && !src && cur?.t.girias?.[term]; // gíria: avisa que é fala informal
@@ -367,7 +368,7 @@ async function openPop(term, ctx, rect, kind, src) {
     ? '<button id="bKnow" style="background:var(--ok);color:#fff">Sei</button><button id="bLearn" style="background:var(--learn)">Aprender</button>'
     : '<button id="bSave" style="background:var(--learn)">Salvar no vocabulário</button>';
   placePop(rect);
-  sayOrRead(term, kind);
+  if (!mudo) sayOrRead(term, kind);
   if (kind === 'word') ponto('busca');
   const vocab = (!src && cur?.t.vocab) || {};
   const tr = (kind === 'word' && vocab[term.toLowerCase()]) || (kind === 'expr' && !src && (cur?.t.expr?.[term] || cur?.t.girias?.[term])) || await translate(term);
@@ -387,7 +388,7 @@ const onSelect = () => setTimeout(() => {
   const s = getSelection(), q = String(s).replace(/\s+/g, ' ').trim();
   if (!q.includes(' ') || q.length > 600) return;
   const node = s.anchorNode?.parentElement?.closest('.s');
-  openPop(q, node ? node.textContent.trim() : q, s.getRangeAt(0).getBoundingClientRect(), 'phrase', node?.dataset.src);
+  openPop(q, node ? node.textContent.trim() : q, s.getRangeAt(0).getBoundingClientRect(), 'phrase', node?.dataset.src, !!node?.closest('#vdSub, #vdList, #lgNow, #lgLog'));
 }, 10);
 $('text').addEventListener('mouseup', onSelect);
 $('text').addEventListener('touchend', onSelect);

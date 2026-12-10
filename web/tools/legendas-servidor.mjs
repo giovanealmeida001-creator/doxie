@@ -23,7 +23,10 @@ const alive = async () => { try { await fetch(`http://127.0.0.1:${WHISPER_PORT}/
 async function turnOn() {
   if (await alive()) return true;
   if (!child) {
-    child = spawn(BIN, ['-m', MODEL, '--host', '127.0.0.1', '--port', String(WHISPER_PORT), '-t', '6', '-l', 'en', '-ac', '256', '-nf', '-bo', '1'], { stdio: 'ignore', windowsHide: true });
+    // Placa de vídeo: ouve o trecho inteiro e compara 5 leituras (testado com ruído de filme: 0 erro contra 3, e ~0,3 s por frase).
+    // Sem placa: modo leve (só metade do áudio, 1 leitura), senão não acompanha o filme.
+    const modo = BIN === GPU_BIN ? ['-bs', '5', '-bo', '5'] : ['-ac', '256', '-nf', '-bo', '1'];
+    child = spawn(BIN, ['-m', MODEL, '--host', '127.0.0.1', '--port', String(WHISPER_PORT), '-t', '6', '-l', 'en', ...modo], { stdio: 'ignore', windowsHide: true });
     child.on('exit', () => { child = null; });
     child.on('error', e => { console.log('não consegui abrir o whisper: ' + e.message); child = null; });
   }
