@@ -35,7 +35,7 @@ process.on('unhandledRejection', e => console.log('aviso: ' + e.message)); // fa
 async function connect(v) {
   tts[v]?.close();
   tts[v] = new MsEdgeTTS();
-  await tts[v].setMetadata(VOICES[v.split('#')[0]], /* 'f#2' = 2ª conexão da voz f */OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+  await tts[v].setMetadata(VOICES[v.split('#')[0]], /* 'f#2' = 2ª conexão da voz f */OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3); // menor que a voz oferece; depois rodar tools/comprimir-audio.mjs (32k)
 }
 export async function synth(text, file, v, rate, tries = 3) {
   if (existsSync(file)) return 0;
