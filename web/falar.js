@@ -146,7 +146,10 @@ let falarModo = 'conversa';
 function renderFalar() {
   $('fTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === falarModo));
   $('fKey').hidden = !!gKey(); $('fKeyInfo').hidden = !gKey(); $('fSemChave').hidden = !!gKey(); $('fMicBox').hidden = !gKey(); listaMics(); if (!falaAI.quente) falaAI.quente = window.desktop?.voz?.('Hi').catch(() => 0); // abre a conexão da voz antes da 1ª resposta
+  renderOssos();
   $('fConversa').hidden = !gKey() || falarModo !== 'conversa';
+  $('fRedacao').hidden = !gKey() || falarModo !== 'redacao';
+  if (gKey() && falarModo === 'redacao') rdMostra();
   $('fShadow').hidden = !gKey() || falarModo !== 'shadow';
   if (gKey() && falarModo === 'shadow' && !SH.s) shNova();
   if (gKey() && falarModo === 'conversa' && !CV.hist.length) cvTema(CV.tema);
@@ -182,7 +185,9 @@ const CV_SCHEMA = { type: 'OBJECT', properties: {
   tip_pt: { type: 'STRING', description: 'one short explanation in Brazilian Portuguese of the main mistake, or empty string' },
   reply: { type: 'STRING', description: 'your reply in English' },
   reply_pt: { type: 'STRING', description: 'your reply translated to Brazilian Portuguese' },
-}, required: ['heard', 'fix', 'tip_pt', 'reply', 'reply_pt'] };
+  new_words: { type: 'ARRAY', description: 'only when the learner wrote or said something in Portuguese (or asked how to say something): the 1-3 key English words or short expressions they did not know, as used in "fix"; otherwise empty',
+    items: { type: 'OBJECT', properties: { en: { type: 'STRING' }, pt: { type: 'STRING' } }, required: ['en', 'pt'] } },
+}, required: ['heard', 'fix', 'tip_pt', 'reply', 'reply_pt', 'new_words'] };
 const cvSystem = () => `You are Doxie, a friendly dachshund who is an English conversation tutor for a Brazilian learner at CEFR level ${st.level === 'PDF' ? 'B1' : st.level}.
 Scenario: ${TEMAS[CV.tema][1]}
 Keep each reply to 1-3 short sentences using vocabulary for that level, and usually end with a question so the learner keeps talking.
@@ -271,7 +276,7 @@ function cvRender() {
   $('fLog').innerHTML = CV.hist.map((m, i) => m.role === 'model'
     ? `<div class="fmsg ai" data-m="${i}"><img src="${DX('falando')}" alt=""><div><p>${frasesHtml(m.text)}</p><small hidden>${esc(m.pt)}</small>
         <span><button data-say="${i}" aria-label="Ouvir">🔊</button><button data-pt="${i}">PT</button></span></div></div>`
-    : `<div class="fmsg eu"><div><p><span class="s" data-src="${CV_SRC}">${wordsHtml(m.text)}</span></p>${m.fix ? `<p class="ffix">✓ ${esc(m.fix)}</p>${m.tip ? `<small>${esc(m.tip)}</small>` : ''}` : ''}</div></div>`).join('')
+    : `<div class="fmsg eu"><div><p><span class="s" data-src="${CV_SRC}">${wordsHtml(m.text)}</span></p>${m.fix ? `<p class="ffix">✓ ${esc(m.fix)}</p>${m.tip ? `<small>${esc(m.tip)}</small>` : ''}` : ''}${m.cartoes?.length ? `<p class="fcartao">🃏 Virou cartão: ${esc(m.cartoes.join(', '))}</p>` : ''}</div></div>`).join('')
     + (CV.ocupado && CV.audio ? '<div class="fmsg eu"><div><p class="muted">🎤 Escrevendo o que você falou…</p></div></div>' : '')
     + (CV.ocupado ? `<div class="fmsg ai"><img src="${DX('pensando')}" alt=""><div><p class="muted">Doxie está pensando…</p></div></div>` : '');
   $('fLog').lastElementChild?.scrollIntoView({ block: 'nearest' });
@@ -308,7 +313,11 @@ async function cvEnvia(part) {
       return VV.on ? vvOuvir() : ($('fErr').textContent = 'Ouvi só a voz do Doxie. Use fone de ouvido ou abaixe o volume e fale de novo.');
     }
     if (part.text !== 'START') {
-      CV.hist.push({ role: 'user', text: r.heard || part.text || '…', fix: r.fix, tip: r.tip_pt });
+      // "não sei dizer": o que a pessoa escreveu em português vira cartão, com a frase certa de exemplo
+      const novas = (r.new_words || []).filter(w => w.en && !st.cards.some(c => c.term.toLowerCase() === w.en.toLowerCase()));
+      for (const w of novas) addCard({ term: w.en, ctx: r.fix || w.en, kind: w.en.includes(' ') ? 'expr' : 'word', meaning: w.pt, src: CV_SRC });
+      CV.hist.push({ role: 'user', text: r.heard || part.text || '…', fix: r.fix, tip: r.tip_pt, cartoes: novas.map(w => w.en) });
+      usouPalavras(r.heard || part.text, r.fix);
       ponto('fala');
     }
     CV.hist.push({ role: 'model', text: r.reply, pt: r.reply_pt });
@@ -334,6 +343,70 @@ $('fMic').onclick = async () => {
   try { await gravar(); b.classList.add('rec'); b.textContent = '■'; }
   catch (e) { $('fErr').textContent = micErro(e); }
 };
+
+// ---------- Redação do dia: escrever um pouco todo dia e ver cada erro corrigido e explicado ----------
+const RD_TEMAS = ['Conte como foi o seu dia de ontem, do café da manhã até a hora de dormir.', 'Descreva a sua casa e o cômodo de que você mais gosta.',
+  'Conte uma viagem que você fez ou que gostaria de fazer.', 'Fale sobre uma pessoa da sua família ou um amigo importante para você.',
+  'Qual é o seu filme ou série favorito? Conte a história e por que você gosta.', 'Descreva o seu trabalho ou os seus estudos: o que você faz num dia normal?',
+  'Conte uma situação engraçada ou difícil que aconteceu com você.', 'Quais são os seus planos para o próximo ano?'];
+const RD = { extra: 0 };
+const rdMeta = () => ({ A1: 40, A2: 60, B1: 100, B2: 150 })[st.level] || 200;
+const rdChave = 'doxie-redacao';
+function rdTema() { // o texto de hoje do plano vira tema; "Outro tema" passa para os temas fixos
+  const id = typeof agenda === 'function' && agenda().texto, t = id && Object.values(LIB).flat().find(x => x.id === id);
+  if (t && !RD.extra) return `Leia o texto de hoje, “${t.title}”, e escreva sobre algo parecido que aconteceu com você (ou invente!).`;
+  return RD_TEMAS[(+dia().slice(8) + RD.extra) % RD_TEMAS.length];
+}
+function rdMostra() {
+  $('rdTema').textContent = '📝 ' + rdTema();
+  if (!$('rdTxt').value) $('rdTxt').value = localStorage.getItem(rdChave) || '';
+  rdConta();
+}
+function rdConta() {
+  const n = palavrasEn($('rdTxt').value).length, meta = rdMeta();
+  $('rdCont').textContent = `${n} palavra${n === 1 ? '' : 's'} · meta de hoje: ${meta}`;
+  $('rdCorrigir').disabled = n < Math.min(20, meta);
+}
+$('rdTxt').addEventListener('input', () => { localStorage.setItem(rdChave, $('rdTxt').value); rdConta(); });
+$('rdOutro').onclick = () => { RD.extra++; rdMostra(); };
+const RD_SCHEMA = { type: 'OBJECT', properties: {
+  corrected: { type: 'STRING', description: 'the full text corrected, keeping the learner\'s ideas, words and style; only fix real mistakes' },
+  errors: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    wrong: { type: 'STRING', description: 'the wrong words exactly as the learner wrote them' },
+    right: { type: 'STRING', description: 'the corrected words' },
+    why_pt: { type: 'STRING', description: 'short explanation of the rule in Brazilian Portuguese' } }, required: ['wrong', 'right', 'why_pt'] } },
+  comment_pt: { type: 'STRING', description: 'two short encouraging sentences in Brazilian Portuguese: what was good and the one thing to practice next' },
+}, required: ['corrected', 'errors', 'comment_pt'] };
+$('rdCorrigir').onclick = async () => {
+  const txt = $('rdTxt').value.trim(), b = $('rdCorrigir');
+  b.disabled = true; b.textContent = 'Corrigindo…'; $('rdErr').textContent = '';
+  try {
+    const r = await gemini([{ role: 'user', parts: [{ text: txt }] }],
+      `You are Doxie, an English writing tutor for a Brazilian learner at CEFR level ${st.level === 'PDF' ? 'B1' : st.level}. Correct the learner's text. List every real mistake (grammar, wrong word, unnatural phrasing) once, in order; ignore style choices that are correct. If a part is written in Portuguese, translate it into English in "corrected" and list it as an error.`, RD_SCHEMA);
+    usouPalavras(txt, r.corrected); ponto('texto');
+    (st.redacoes ||= []).push({ dia: dia(), tema: rdTema(), texto: txt, corrigido: r.corrected, erros: r.errors });
+    st.redacoes = st.redacoes.slice(-30); save();
+    localStorage.removeItem(rdChave);
+    RD.r = r; rdResultado();
+  } catch (e) { $('rdErr').textContent = e.message === 'chave inválida' ? 'A chave do Gemini não funcionou. Troque a chave na aba Chave da IA.' : 'Não deu para corrigir agora: ' + e.message; }
+  b.textContent = 'Corrigir'; rdConta();
+};
+function rdResultado() {
+  const r = RD.r, ers = r.errors || [];
+  $('rdRes').innerHTML = `<p>🐶 ${esc(r.comment_pt)}</p><h3>Seu texto corrigido</h3><p class="rdcerto"><span class="s" data-src="Redação do dia">${wordsHtml(r.corrected)}</span></p>
+    ${ers.length ? `<h3>${ers.length} correç${ers.length === 1 ? 'ão' : 'ões'}</h3><ol class="rderros">${ers.map(e => `<li><s>${esc(e.wrong)}</s> → <b>${esc(e.right)}</b><small>${esc(e.why_pt)}</small></li>`).join('')}</ol>
+    <button id="rdCartoes">🃏 Salvar as correções como cartões</button>` : '<p>Nenhum erro. Perfeito! 🦴</p>'}`;
+}
+$('rdRes').addEventListener('click', e => {
+  if (e.target.id === 'rdCartoes') {
+    const frases = sentences(RD.r.corrected);
+    for (const x of RD.r.errors) addCard({ term: x.right, ctx: frases.find(f => f.includes(x.right))?.trim() || RD.r.corrected, kind: 'phrase', meaning: `${x.wrong} → ${x.right}: ${x.why_pt}`, src: 'Redação do dia' });
+    save(); e.target.textContent = '✓ Salvas'; e.target.disabled = true; return;
+  }
+  if (!e.target.classList.contains('w') || String(getSelection()).trim().includes(' ')) return;
+  const w = bareWord(e.target.textContent), line = e.target.closest('.s');
+  if (w) openPop(w, line.textContent.trim(), e.target.getBoundingClientRect(), 'word', 'Redação do dia');
+});
 
 // ---------- Shadowing: ouvir uma frase, repetir, comparar palavra por palavra ----------
 const SH = { s: null, minha: null };

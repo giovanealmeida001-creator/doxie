@@ -456,6 +456,16 @@
   @media(max-width:760px){.tourbox,.tourbox.lado-aj{top:auto;left:10px;right:10px;bottom:10px;width:auto;grid-template-columns:64px 1fr;padding:14px}}
   .gtour{display:block;margin:16px auto 0;background:none;color:var(--muted);text-decoration:underline}
   .fmetag{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--soft);box-shadow:inset 3px 0 0 var(--accent);font-size:.92rem}
+  .ossos{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--soft);display:grid;gap:8px;font-size:.92rem}
+  .ossos-top{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.ossos-top span{color:var(--muted);font-size:.85rem}
+  .ossos-faixas{display:flex;gap:6px}.ossos-faixas span{flex:1;text-align:center;padding:4px 0;border-radius:8px;background:var(--bg)}
+  .ossos-faixas b{display:block}.ossos-faixas small{color:var(--muted);font-size:.75rem}.ossos-faixas span:nth-child(n+4){box-shadow:inset 0 -2px 0 var(--accent)}
+  .ossos-500{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ossos-500 progress{flex:1;min-width:120px;accent-color:var(--accent)}
+  .fdica{font-size:.82rem;margin:6px 0 0}.fcartao{font-size:.8rem;color:var(--muted)}
+  .rdtema{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.rdtema p{margin:0 0 8px}
+  #rdTxt{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line, #8884);background:var(--bg);color:inherit;resize:vertical}
+  .rdcerto{padding:10px 12px;border-radius:10px;background:var(--soft);line-height:1.6}.rderros{display:grid;gap:8px;padding:0;list-style:none}
+  .rderros li{padding:8px 10px;border-radius:8px;background:var(--soft)}.rderros s{opacity:.7}.rderros small{display:block;color:var(--muted)}
   .fmetag .gpbar{grid-column:1/-1}.fmetag{grid-template-columns:auto 1fr auto auto}.fpular{padding:6px 12px;font-size:.85rem}.fmetag small{color:var(--muted)}.fmetag.ok{box-shadow:inset 3px 0 0 var(--ok)}
   @media(max-width:480px){.gbanner{flex-wrap:wrap;gap:6px 8px}.gbanner span{flex-basis:calc(100% - 44px)}.fmetag{grid-template-columns:auto 1fr}.fmetag>:nth-child(3),.fmetag .fpular{grid-column:2;justify-self:start}}
   .gpitem .gpmat{color:var(--ink);font-weight:600;margin-top:4px}
@@ -719,7 +729,8 @@
   <section id="vFalar" class="view">
     <h1>💬 Falar</h1>
     <div id="fMetaG" class="fmetag" hidden></div>
-    <div class="chips" id="fTabs"><button data-m="conversa">Conversa com o Doxie</button><button data-m="shadow">Repetir frases</button></div>
+    <div id="fOssos" class="ossos" aria-live="polite"></div>
+    <div class="chips" id="fTabs"><button data-m="conversa">Conversa com o Doxie</button><button data-m="redacao">✍️ Redação do dia</button><button data-m="shadow">Repetir frases</button></div>
     <div id="fSemChave" class="lgsetup" hidden>
       <b>Para conversar e treinar a pronúncia, o Doxie usa o Gemini, a IA do Google.</b>
       <p>É de graça: você cria a sua chave uma vez e cola na aba Chave da IA.</p>
@@ -731,6 +742,14 @@
       <p id="fErr" class="ferr"></p>
       <div class="fvv"><button type="button" id="fVV" class="fmic2">🎧 Viva voz</button><span id="fVVst" hidden aria-live="polite"></span></div>
       <form id="fForm" class="fform"><button type="button" id="fMic" class="fmic" aria-label="Falar com o microfone">🎤</button><input id="fIn" placeholder="Escreva em inglês ou toque no microfone" aria-label="Sua mensagem" autocomplete="off"><button class="primary">Enviar</button></form>
+      <p class="muted fdica">Não sabe dizer algo? Escreva em português: o Doxie mostra em inglês e a palavra nova vira cartão.</p>
+    </div>
+    <div id="fRedacao" hidden>
+      <div class="rdtema"><p id="rdTema"></p><button type="button" id="rdOutro">Outro tema</button></div>
+      <textarea id="rdTxt" rows="9" aria-label="Sua redação em inglês" placeholder="Escreva em inglês, do seu jeito. Errar faz parte: o Doxie corrige e explica cada erro."></textarea>
+      <div class="bar"><span id="rdCont" class="muted"></span><button id="rdCorrigir" class="primary">Corrigir</button></div>
+      <p id="rdErr" class="ferr"></p>
+      <div id="rdRes" aria-live="polite"></div>
     </div>
     <div id="fShadow" hidden>
       <p class="muted">Ouça a frase, grave você repetindo do mesmo jeito e veja quais palavras saíram certas.</p>
@@ -815,6 +834,7 @@
 <script src="video.js"></script>
 <script src="filmes.js"></script>
 <script src="doxie.js"></script>
+<script src="ossos.js"></script>
 <script src="falar.js"></script>
 <script src="plano.js"></script>
 <script src="palavras.js"></script>

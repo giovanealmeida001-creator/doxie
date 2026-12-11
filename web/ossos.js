@@ -1,0 +1,30 @@
+// Palavras que a pessoa USA (não só reconhece): cada palavra inglesa escrita ou falada certa na conversa ou na redação
+// vira um osso enterrado. Usada 5 vezes, o osso fica dourado: já é dela. Meta de partida: as 500 palavras mais comuns,
+// que sozinhas cobrem a maior parte do que se fala no dia a dia.
+const TOP500 = ["the","be","to","of","and","a","in","that","have","i","it","for","not","on","with","he","as","you","do","at","this","but","his","by","from","they","we","say","her","she","or","an","will","my","one","all","would","there","their","what","so","up","out","if","about","who","get","which","go","me","when","make","can","like","time","no","just","him","know","take","people","into","year","your","good","some","could","them","see","other","than","then","now","look","only","come","over","think","also","back","after","use","two","how","our","work","first","well","way","even","new","want","because","any","these","give","day","most","us","is","was","are","were","been","has","had","did","said","says","made","went","got","knew","thought","took","came","saw","gave","told","found","man","woman","child","children","life","school","family","student","problem","place","week","night","home","water","room","mother","money","story","month","lot","right","study","book","eye","job","word","head","house","friend","father","hour","game","car","city","name","team","minute","idea","body","parent","face","door","person","change","morning","girl","air","teacher","feel","tell","become","leave","put","mean","keep","let","begin","seem","help","talk","turn","start","show","hear","play","run","move","live","believe","hold","bring","happen","write","sit","stand","lose","pay","meet","set","learn","understand","watch","follow","stop","speak","read","add","spend","grow","open","walk","win","remember","love","buy","wait","send","stay","fall","cut","pass","decide","great","little","own","old","big","high","different","small","large","next","early","young","important","few","bad","same","able","last","long","sure","free","better","best","full","special","easy","clear","red","difficult","short","wrong","past","fine","poor","hot","dead","happy","ready","simple","left","blue","dark","close","cold","green","nice","very","really","still","never","always","often","sometimes","here","today","tomorrow","yesterday","again","too","maybe","ever","already","yet","soon","almost","together","away","once","later","quite","enough","else","far","less","more","much","many","each","every","both","another","something","nothing","everything","anything","someone","everyone","anyone","nobody","somebody","everybody","why","where","while","though","before","since","until","during","without","between","against","under","around","through","behind","yes","ok","okay","please","thanks","thank","sorry","hello","hi","bye","oh","hey","food","breakfast","lunch","dinner","coffee","tea","bread","milk","chicken","beer","wine","dog","cat","bed","table","chair","phone","computer","street","road","bus","train","plane","ticket","shop","store","market","hotel","restaurant","movie","music","song","picture","color","weather","rain","sun","summer","winter","afternoon","evening","weekend","birthday","holiday","vacation","trip","doctor","hospital","boss","class","lesson","test","answer","language","english","sentence","eat","drink","sleep","cook","clean","wash","drive","ride","fly","swim","dance","sing","cry","laugh","smile","wear","carry","catch","choose","count","draw","dream","enjoy","explain","fix","forget","hate","hope","hurry","invite","join","jump","kiss","knock","miss","need","order","plan","practice","prefer","promise","rest","return","save","share","shout","teach","travel","try","visit","wake","worry","tired","hungry","angry","afraid","busy","sick","sad","funny","beautiful","pretty","ugly","cheap","expensive","fast","slow","quick","hard","soft","warm","cool","dirty","quiet","loud","empty","heavy","light","rich","strong","weak","tall","nervous","excited","bored","interesting","boring","delicious","favorite","friendly","lucky","careful","hand","world","question","kid","end","part","kind","line","side","number","group","country"];
+const TOP = new Set(TOP500);
+const palavrasEn = t => (t || '').toLowerCase().replace(/[’‘]/g, "'").match(/[a-z]+(?:'[a-z]+)?/g) || [];
+const DOURADO = 5;
+
+// conta só as palavras que também estão na versão certa (fix): português e palavra errada não entram
+function usouPalavras(dito, certo) {
+  const ok = new Set(palavrasEn(certo || dito)), ws = palavrasEn(dito).filter(w => ok.has(w));
+  if (!ws.length) return;
+  st.usadas ||= {};
+  for (const w of ws) st.usadas[w] = (st.usadas[w] || 0) + 1;
+  save(); renderOssos();
+}
+{ const u = {}; for (const w of palavrasEn("I don't know, I know")) u[w] = (u[w] || 0) + 1; console.assert(u.i === 2 && u["don't"] === 1 && u.know === 2, 'palavrasEn'); }
+
+function renderOssos() {
+  const box = $('fOssos'); if (!box) return;
+  const u = Object.entries(st.usadas || {}), total = u.length;
+  const faixa = (a, b) => u.filter(([, n]) => n >= a && n <= b).length;
+  const dourados = faixa(DOURADO, Infinity), comuns = u.filter(([w]) => TOP.has(w)).length;
+  const falta = TOP500.filter(w => !st.usadas?.[w]), k = dia().split('-').join('') % Math.max(1, falta.length);
+  const dicas = [...falta.slice(k), ...falta.slice(0, k)].slice(0, 6);
+  box.innerHTML = `<div class="ossos-top"><b>🦴 ${total} palavra${total === 1 ? '' : 's'} que você já usou</b><span>✨ ${dourados} dourada${dourados === 1 ? '' : 's'} (usadas ${DOURADO}+ vezes)</span></div>
+    <div class="ossos-faixas" title="Quantas vezes você já usou cada palavra">${[[1, 1, '1×'], [2, 2, '2×'], [3, 4, '3–4×'], [5, 9, '5–9×'], [10, Infinity, '10+']].map(([a, b, n]) => `<span><b>${faixa(a, b)}</b><small>${n}</small></span>`).join('')}</div>
+    <label class="ossos-500">Das 500 palavras mais comuns: <b>${comuns}/500</b> <progress max="500" value="${comuns}"></progress></label>
+    ${dicas.length ? `<small class="muted">Experimente usar hoje: <i>${dicas.join(', ')}</i></small>` : ''}`;
+}
